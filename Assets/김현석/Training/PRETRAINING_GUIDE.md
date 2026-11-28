@@ -98,7 +98,7 @@ Unity는 실제 게임의 물리·피해·관측·보상 판정·경기 관리�
 Python 3.10.12를 사용한다. 저장소 루트 기준:
 
 ```sh
-uv venv --python 3.10.12 .venv
+UV_PYTHON_INSTALL_DIR="$PWD/.python-runtime" uv venv --python 3.10.12 .venv
 uv pip install --python .venv/bin/python -r Assets/김현석/Training/Python/requirements-lock.txt
 uv pip install --python .venv/bin/python --no-deps -e Assets/김현석/Training/Python
 .venv/bin/python -m pytest Assets/김현석/Training/Python/tests -q --disable-warnings
@@ -169,3 +169,5 @@ Unity에서 `Tools > Reinforcement > Create or Open Learning Scene`으로 학습
 미학습 모델의 검증 경기에서는 교전 없이 시간 초과가 발생했다. 이는 연결·반복 종료 검증 결과이며 학습 성능 결과가 아니다. 첫 본 학습에서는 무교전 비율과 첫 교전 시간을 확인하고, 필요하면 맵·이동 수치와 보상 가중치를 별도로 비교해야 한다. 부가 점수와 회전 설정은 여전히 임시값이다.
 
 본 학습·수렴·성능 비교와 Standalone 플레이어 빌드는 실행하지 않았다. 검증용 모델에는 optimizer update를 수행하지 않았으며, 새 연결은 develop에 자동 병합하지 않는다.
+
+배치 Editor 시작 로그에 UnityEditor.Search.SearchDatabase의 인덱스 예외가 남았다. 학습 세션이 아닌 Editor 검색 인덱서의 스택이며, 이후 RPC 연결·검증 결과 저장·자동 종료는 정상 완료됐다. 검색 인덱서 자체는 이번 변경에서 수정하지 않았다.

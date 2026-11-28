@@ -28,6 +28,7 @@ Thumbs.db
 !.env.example
 __pycache__/
 .venv/
+.python-runtime/
 *.egg-info/
 *.egg-info.meta
 __pycache__.meta
