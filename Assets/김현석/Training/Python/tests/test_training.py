@@ -1,0 +1,84 @@
+from pathlib import Path
+import numpy as np
+import pytest
+import torch
+from torch import nn
+import yaml
+from mlagents.plugins.trainer_type import register_trainer_plugins
+from mlagents.trainers.behavior_id_utils import BehaviorIdentifiers
+from mlagents.trainers.settings import RunOptions
+from mlagents.trainers.torch_entities.layers import LinearEncoder, Swish
+from mlagents_envs.base_env import ActionSpec, BehaviorSpec, ObservationSpec, DimensionProperty, ObservationType, DecisionSteps
+from reinforce_arena.trainer import ArenaPPOTrainer, validate_spec
+from reinforce_arena.preflight import fingerprint, validate_observations
+from reinforce_arena.report import summarize
+
+
+def specification(size=13):
+    obs = ObservationSpec((size,), (DimensionProperty.NONE,), ObservationType.DEFAULT, "state")
+    return BehaviorSpec([obs], ActionSpec.create_discrete((5, 3, 2, 3)))
+
+
+def test_registered_model_and_critic_use_two_relu_layers_without_updates(tmp_path):
+    types, _ = register_trainer_plugins()
+    assert types["arena_ppo"] is ArenaPPOTrainer
+    config_path = Path(__file__).resolve().parents[2] / "Data/duel-ppo.yaml"
+    options = RunOptions.from_dict(yaml.safe_load(config_path.read_text()))
+    settings = options.behaviors["DuelPPO"]
+    assert settings.self_play is not None
+    trainer = ArenaPPOTrainer("DuelPPO", 10, settings, False, False, 42, str(tmp_path))
+    spec = specification()
+    policy = trainer.create_policy(BehaviorIdentifiers.from_name_behavior_id("DuelPPO?team=0"), spec)
+    trainer.policy = policy
+    optimizer = trainer.create_optimizer()
+    for model in (policy.actor, optimizer.critic):
+        assert not any(isinstance(m, Swish) for m in model.modules())
+        encoders = [m for m in model.modules() if isinstance(m, LinearEncoder)]
+        assert len(encoders) == 1
+        layers = list(encoders[0].seq_layers.children())
+        assert [type(x) for x in layers] == [nn.Linear, nn.ReLU, nn.Linear, nn.ReLU]
+        assert [(x.in_features, x.out_features) for x in layers if isinstance(x, nn.Linear)] == [(13, 128), (128, 128)]
+    before = fingerprint(policy)
+    steps = DecisionSteps(obs=[np.zeros((2, 13), dtype=np.float32)], reward=np.zeros(2, dtype=np.float32),
+                          agent_id=np.array([1, 2]), action_mask=None, group_id=np.zeros(2, dtype=np.int32),
+                          group_reward=np.zeros(2, dtype=np.float32))
+    actions = policy.get_action(steps).action.discrete
+    assert actions.shape == (2, 4)
+    assert np.all(actions >= 0) and np.all(actions < np.array([5, 3, 2, 3]))
+    assert fingerprint(policy) == before
+    assert not optimizer.optimizer.state  # No Adam update was performed.
+    from mlagents.trainers.torch_entities.model_serialization import ModelSerializer
+    import onnx
+    ModelSerializer(policy).export_policy_model(str(tmp_path / "untrained-model"))
+    model = onnx.load(tmp_path / "untrained-model.onnx")
+    onnx.checker.check_model(model)
+    assert any(node.op_type == "Relu" for node in model.graph.node)
+    assert "discrete_actions" in {output.name for output in model.graph.output}
+
+
+def test_schema_and_hidden_information_are_rejected():
+    with pytest.raises(ValueError):
+        validate_spec(specification(10))
+    observations = np.zeros((2, 13), dtype=np.float32)
+    validate_observations(observations)
+    observations[0, 7] = 0.5
+    with pytest.raises(ValueError):
+        validate_observations(observations)
+    observations[0, 7] = 0
+    observations[0, 12] = np.nan
+    with pytest.raises(ValueError):
+        validate_observations(observations)
+
+
+def test_aggregation_excludes_aborts_and_uses_na_for_no_engagement():
+    players = [dict(actorId=i, survivalSeconds=20, damageDealt=0, damageReceived=0,
+                    engagements=0, coverEngagements=0, firstEngagementSeconds=-1) for i in (1, 2)]
+    round_ = dict(runId="test", sessionId="one", episodeId=1, outcome="Draw", players=players)
+    aborted = dict(round_, episodeId=2, outcome="Aborted")
+    result = summarize([round_, aborted])
+    assert result["aborted_rounds"] == 1
+    assert result["by_actor"]["1"]["rounds"] == 1
+    assert result["by_actor"]["1"]["cover_engagement_ratio"] is None
+    assert result["by_actor"]["1"]["median_first_engagement_seconds"] is None
+    with pytest.raises(ValueError):
+        summarize([round_, round_])

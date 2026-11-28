@@ -26,6 +26,24 @@ namespace Reinforce.Movement
         public MovementInputData CurrentInput { get; private set; }
         public IPlayerInputProvider InputProvider => inputProvider;
         private IPlayerInputProvider inputProvider;
+        public bool LearningControlled { get; private set; }
+
+        public void SetLearningControl(bool controlled)
+        {
+            LearningControlled = controlled;
+            CurrentInput = default;
+        }
+
+        public void StepLearningInput(MovementInputData input, int turn, float degreesPerSecond)
+        {
+            if (!LearningControlled)
+                throw new System.InvalidOperationException("Enable learning control before stepping movement.");
+            if (IsDead) return;
+            CurrentInput = input;
+            transform.Rotate(Vector3.up, Mathf.Clamp(turn, -1, 1) * degreesPerSecond * Time.fixedDeltaTime, Space.Self);
+            currentRootState.Update();
+            StepPhysics();
+        }
 
         public void SetInputProvider(IPlayerInputProvider provider)
         {
@@ -136,6 +154,7 @@ namespace Reinforce.Movement
 
         private void Update()
         {
+            if (LearningControlled) return;
             if (IsDead) return;
 
             CurrentInput = inputProvider.GetInput();
@@ -157,6 +176,11 @@ namespace Reinforce.Movement
         }
 
         private void FixedUpdate()
+        {
+            if (!LearningControlled) StepPhysics();
+        }
+
+        private void StepPhysics()
         {
             UpdateGroundInfo();
 
@@ -370,6 +394,8 @@ namespace Reinforce.Movement
         public Vector3 GetWorldMoveDirection(Vector2 moveVector)
         {
             if (moveVector.sqrMagnitude < 0.001f) return Vector3.zero;
+            if (LearningControlled)
+                return transform.TransformDirection(new Vector3(moveVector.x, 0f, moveVector.y)).normalized;
 
             Camera cam = Camera.main;
             if (cam != null)

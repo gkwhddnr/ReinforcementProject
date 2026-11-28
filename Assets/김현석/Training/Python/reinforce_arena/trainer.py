@@ -1,0 +1,49 @@
+"""Use Unity's PPO/self-play implementation with the agreed ReLU encoders."""
+from torch import nn
+from mlagents.trainers.ppo.trainer import PPOTrainer
+from mlagents.trainers.ppo.optimizer_torch import PPOSettings
+from mlagents.trainers.torch_entities.layers import LinearEncoder, Swish
+
+OBSERVATIONS = 13
+BRANCHES = (5, 3, 2, 3)
+SCHEMA = "duel-v1-13-5323"
+
+
+def validate_spec(spec):
+    if (len(spec.observation_specs) != 1 or spec.observation_specs[0].shape != (OBSERVATIONS,)
+            or spec.action_spec.continuous_size != 0
+            or tuple(spec.action_spec.discrete_branches) != BRANCHES):
+        raise ValueError(f"Expected {SCHEMA}: one vector of 13 and discrete branches {BRANCHES}")
+
+
+def use_relu(module):
+    # Replace only hidden encoder activations, preserving action logits and value heads.
+    for encoder in module.modules():
+        if isinstance(encoder, LinearEncoder):
+            for name, child in list(encoder.seq_layers.named_children()):
+                if isinstance(child, Swish):
+                    setattr(encoder.seq_layers, name, nn.ReLU())
+
+
+class ArenaPPOTrainer(PPOTrainer):
+    @staticmethod
+    def get_trainer_name():
+        return "arena_ppo"
+
+    def create_policy(self, parsed_behavior_id, behavior_spec):
+        validate_spec(behavior_spec)
+        network = self.trainer_settings.network_settings
+        if network.hidden_units != 128 or network.num_layers != 2 or network.memory is not None:
+            raise ValueError("The agreed model is FC128/ReLU/FC128/ReLU without recurrent memory")
+        policy = super().create_policy(parsed_behavior_id, behavior_spec)
+        use_relu(policy.actor)
+        return policy
+
+    def create_optimizer(self):
+        optimizer = super().create_optimizer()
+        use_relu(optimizer.critic)
+        return optimizer
+
+
+def register():
+    return {"arena_ppo": ArenaPPOTrainer}, {"arena_ppo": PPOSettings}
