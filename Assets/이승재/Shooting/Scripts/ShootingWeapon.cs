@@ -22,11 +22,21 @@ namespace Reinforcement.Shooting
         private bool active, held;
         private System.Random random;
         private Quaternion restRotation;
+        private ShotActor currentTrackedTarget;
+        private double targetAcquiredTime = -1d;
 
         public ShotActor Target { get; private set; }
         public ShotStatus Status { get; private set; }
         public ShotResult LastShot { get; private set; }
         public int MissDirectionFailures { get; private set; }
+        public double TargetLockDuration(double time) =>
+            (targetAcquiredTime >= 0d && time >= targetAcquiredTime) ? (time - targetAcquiredTime) : 0d;
+        public float CurrentAccuracy(double time)
+        {
+            if (settings == null) return 0f;
+            if (!settings.useDynamicAccuracy) return settings.accuracy;
+            return settings.CalculateDynamicAccuracy(TargetLockDuration(time));
+        }
         public event Action<ShotResult> ShotResolved;
         public event Action<ShotFiredEvent> ShotFired;
         public event Action<ShotHitEvent> ShotHit;
@@ -61,6 +71,8 @@ namespace Reinforcement.Shooting
             sequence = 0;
             LastShot = default;
             MissDirectionFailures = 0;
+            currentTrackedTarget = null;
+            targetAcquiredTime = -1d;
             Status = ShotStatus.NoTarget;
         }
 
@@ -122,6 +134,8 @@ namespace Reinforcement.Shooting
                 return false;
             if (time == clock.Time && (Status == ShotStatus.Fired || Status == ShotStatus.MissDirectionUnavailable))
                 return false;
+            if (settings != null && settings.useDynamicAccuracy && TargetLockDuration(time) < settings.reactionDelay)
+                return false;
             bool blocked = ShotPhysics.CheckMount(owner, mount.position, muzzle.position, settings.mask,
                 out var contact);
             return !(blocked && contact.Kind == ContactKind.Actor);
@@ -163,6 +177,11 @@ namespace Reinforcement.Shooting
                 return;
             }
             observedTargetId = Target.ActorId;
+            if (Target != currentTrackedTarget)
+            {
+                currentTrackedTarget = Target;
+                targetAcquiredTime = Target ? time : -1d;
+            }
             Vector3 origin = muzzle.position;
             Vector3 direction = (observedAimPoint - origin).normalized;
             if (direction == Vector3.zero)
@@ -171,6 +190,14 @@ namespace Reinforcement.Shooting
                 return;
             }
             AlignMuzzle(direction);
+
+            double lockDuration = TargetLockDuration(time);
+            if (settings != null && settings.useDynamicAccuracy && lockDuration < settings.reactionDelay)
+            {
+                Status = ShotStatus.Aiming;
+                return;
+            }
+
             if (RemainingCooldown(time) > 0)
             {
                 Status = ShotStatus.Cooldown;
@@ -185,7 +212,10 @@ namespace Reinforcement.Shooting
                 Status = ShotStatus.OverlappingActor;
                 return;
             }
-            bool aimed = settings.IsHitRoll(random.NextDouble());
+            double hitRoll = random.NextDouble();
+            bool aimed = settings != null && settings.useDynamicAccuracy
+                ? settings.IsHitRoll(hitRoll, lockDuration)
+                : (settings != null && settings.IsHitRoll(hitRoll));
             if (!aimed && !ShotPhysics.ClearMissDirection(Target, origin, observedAimPoint, settings.range,
                 settings.mask, random, out direction))
             {
@@ -193,8 +223,23 @@ namespace Reinforcement.Shooting
                 Status = ShotStatus.MissDirectionUnavailable;
                 return;
             }
+            float effectiveAccuracy = settings != null && settings.useDynamicAccuracy
+                ? settings.CalculateDynamicAccuracy(lockDuration)
+                : (settings != null ? settings.accuracy : 0f);
+            if (!blocked && aimed && hitRoll < effectiveAccuracy * (settings != null ? settings.headAimChance : 0f))
+            {
+                Vector3 headDirection = (Target.HeadAimPoint - origin).normalized;
+                var headContact = ShotPhysics.Trace(owner, origin, headDirection, settings.range, settings.mask);
+                if (headContact.Actor == Target && Target.RegionAt(headContact.Point) == HitRegion.Head)
+                {
+                    direction = headDirection;
+                    contact = headContact;
+                }
+            }
+
             AlignMuzzle(direction);
-            if (!blocked) contact = ShotPhysics.Trace(owner, origin, muzzle.forward, settings.range, settings.mask);
+            if (!blocked && contact.Kind == ContactKind.None)
+                contact = ShotPhysics.Trace(owner, origin, muzzle.forward, settings.range, settings.mask);
 
             var firingEpisodeRng = random;
             var shot = new ShotResult
@@ -219,7 +264,8 @@ namespace Reinforcement.Shooting
                     {
                         ShotId = shot.ShotId, EpisodeId = shot.EpisodeId, Sequence = shot.Sequence, Time = time,
                         ShooterId = shot.ShooterId, TeamId = shot.TeamId, TargetId = hit.ActorId,
-                        Region = shot.Region, Point = contact.Point, Amount = settings.damage
+                        Region = shot.Region, Point = contact.Point,
+                        Amount = settings.DamageFor(shot.Region)
                     });
                 }
             }
@@ -301,6 +347,8 @@ namespace Reinforcement.Shooting
             Target = null;
             observedTargetId = -1;
             observedAimPoint = Vector3.zero;
+            currentTrackedTarget = null;
+            targetAcquiredTime = -1d;
             if (muzzle && owner && muzzle != mount && muzzle != eye && muzzle != owner.transform
                 && muzzle.IsChildOf(owner.transform))
                 muzzle.localRotation = restRotation;

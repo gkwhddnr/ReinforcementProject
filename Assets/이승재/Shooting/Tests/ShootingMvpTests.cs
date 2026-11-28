@@ -27,7 +27,10 @@ namespace Reinforcement.Shooting.Tests
                 eye = Child(owner.transform, "Eye", new Vector3(0f, 1.65f, 0f));
                 mount = Child(owner.transform, "Mount", new Vector3(0.45f, 0.9f, 0f));
                 muzzle = Child(mount, "Muzzle", new Vector3(0.2f, 0f, 0.55f));
-                settings = new ShootingSettings { accuracy = 1f, mask = Mask, tracerSeconds = 0f };
+                settings = new ShootingSettings
+                {
+                    accuracy = 1f, mask = Mask, tracerSeconds = 0f, useDynamicAccuracy = false
+                };
                 weapon = owner.gameObject.AddComponent<ShootingWeapon>();
                 weapon.Configure(owner, eye, mount, muzzle, settings);
                 weapon.ResetEpisode(Episode, Seed);
@@ -191,6 +194,35 @@ namespace Reinforcement.Shooting.Tests
             weapon.Tick(newRound, 0, 0, new VisibilityFrame(newRound, 0, new[] { target }));
             Assert.That(weapon.GetState().CanFire, Is.True);
             Assert.That(order.Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void DynamicReactionDelayKeepsObservedTargetAndRestartsAfterTargetLoss()
+        {
+            settings.useDynamicAccuracy = true;
+            settings.reactionDelay = 0.22f;
+            settings.baseAccuracy = 1f;
+            settings.maxAccuracy = 1f;
+            var fires = new List<ShotFiredEvent>();
+            weapon.ShotFired += fires.Add;
+            weapon.SetCommand(true);
+
+            Tick(0, 0, target);
+            Assert.That(weapon.GetState().TargetId, Is.EqualTo(target.ActorId));
+            Assert.That(weapon.GetState().CanFire, Is.False);
+            Assert.That(fires, Is.Empty);
+            Tick(1, 0.23, target);
+            Assert.That(fires.Count, Is.EqualTo(1));
+            Assert.That(fires[0].SelectedTargetId, Is.EqualTo(target.ActorId));
+            Assert.That(shots[0].Contact.Actor, Is.SameAs(target));
+
+            Tick(2, 0.5);
+            Assert.That(weapon.GetState().HasTarget, Is.False);
+            Tick(3, 1, target);
+            Assert.That(weapon.GetState().CanFire, Is.False);
+            Assert.That(fires.Count, Is.EqualTo(1));
+            Tick(4, 1.23, target);
+            Assert.That(fires.Count, Is.EqualTo(2));
         }
 
         [Test]
