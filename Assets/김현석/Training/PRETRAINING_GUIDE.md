@@ -106,7 +106,11 @@ uv pip install --python .venv/bin/python --no-deps -e Assets/김현석/Training/
 
 Python 패키지는 Unity 패키지의 원본 커밋 `82ce4998f18bbe05eb3de834cace09fc6564ba8e`에 고정했다. 소스 버전은 `mlagents / mlagents-envs 1.2.0.dev0`이다. PyTorch 2.8.0과 설치한 의존성 버전은 lock 파일에 기록한다. 설치 결과·가상환경·캐시·실험 결과는 커밋하지 않는다.
 
-Unity에서 `Tools > Reinforcement > Create or Open Learning Scene`으로 학습 씬을 연다. 기본은 Heuristic Only이므로 Play만 눌러 본 학습이 시작되지 않는다. Inspector의 LearningSettings에서 임시값을 검토한다.
+Unity에서 `Tools > Reinforcement > Create or Open Learning Scene`으로 학습 씬을 연다. 현재 저장된 씬은 `usePythonPolicy=1`이므로 Python 연결을 사용하는 모드다. 수동 동작 확인은 Play 전에 Session의 Use Python Policy를 해제한다. Python 학습기를 실행하지 않으면 Play만으로 PPO 학습이 시작되지는 않는다. Inspector의 LearningSettings에서 임시값을 검토한다.
+
+원격 추가 변경 확인: `LearningSettings.cs`의 새 설정 생성 기본 회전값은 15도/초지만, 현재 씬이 참조하는 `OutdoorArenaLearning.asset`에는 360도/초가 저장돼 있어 실행에는 360이 적용된다. 두 값을 같은 변경으로 해석하지 않는다. 엄폐 감지 범위도 실제 에셋 값은 10m이며, 개인 문서의 1~3m는 검토 후보로 둔다.
+
+Windows의 `Training/Python/Start-TrainingTest.cmd`는 `duel-ppo-smoke.yaml`의 4,096스텝 테스트를 실행한다. `.venv` 설치 후 학습 씬의 Python Policy를 활성화하고, 학습기가 연결을 기다릴 때 Unity Play를 누른다. 이 파일은 CUDA를 지정하므로 CUDA 환경이 필요하며, CPU 실행 시 `--torch-device=cpu`로 바꾼다. 테스트도 실제 가중치를 갱신하므로 학습 없는 preflight와 구분한다. Windows에서의 실제 실행은 아직 검증하지 않았다.
 
 학습 씬은 현재 맵을 고정한 스냅샷이다. 이후 조원 원본 씬의 배치를 바꾸더라도 자동 덮어쓰지 않는다. 새 맵을 학습에 반영할 때 맵 버전과 학습 씬을 함께 검토한다. Play 중 원자료를 보려면 기존 `Attach OutdoorArena Telemetry` 메뉴를 사용할 수 있다.
 
@@ -146,6 +150,8 @@ Unity에서 `Tools > Reinforcement > Create or Open Learning Scene`으로 학습
 ## 검증 결과
 
 2026-11-29 검증 결과:
+
+develop 병합 전 최신 원격 변경을 반영한 뒤 Unity 전체 검사 46/46, Python pytest 3/3을 다시 통과했다. 본 학습·테스트 YAML을 공식 설정 로더로 읽고, Windows 실행 파일이 4,096스텝 설정을 가리키는지 정적으로 확인했다. Windows 실행과 Python↔Unity preflight는 이번 병합 검사에서 재실행하지 않았다. 이번 Unity 검사 결과는 `/private/tmp/reinforce-merge-tests-20261129.xml`에 남겼다.
 
 | 검사 | 결과 |
 | --- | --- |
