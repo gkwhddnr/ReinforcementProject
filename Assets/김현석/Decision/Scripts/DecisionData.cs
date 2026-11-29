@@ -8,11 +8,15 @@ namespace Reinforce.Decision
         public readonly Vector2 Move;
         public readonly int Turn;
         public readonly bool Fire;
+        public readonly int MovementMode;
+        public bool Sprint => MovementMode == 1;
+        public bool Crouch => MovementMode == 2;
 
-        public DecisionAction(int movement, int rotation, int fire)
+        public DecisionAction(int movement, int rotation, int fire, int movementMode = 0)
         {
-            if (movement < 0 || movement > 4 || rotation < 0 || rotation > 2 || fire < 0 || fire > 1)
-                throw new ArgumentOutOfRangeException(nameof(movement), "Expected branches [5, 3, 2].");
+            if (movement < 0 || movement > 4 || rotation < 0 || rotation > 2 || fire < 0 || fire > 1 ||
+                movementMode < 0 || movementMode > 2)
+                throw new ArgumentOutOfRangeException(nameof(movement), "Expected branches [5, 3, 2, 3].");
 
             switch (movement)
             {
@@ -25,13 +29,14 @@ namespace Reinforce.Decision
 
             Turn = rotation == 1 ? -1 : rotation == 2 ? 1 : 0;
             Fire = fire == 1;
+            MovementMode = movementMode;
         }
     }
 
     [Serializable]
     public struct ObservationFrame
     {
-        public const int Size = 10;
+        public const int Size = 13;
 
         public float Health;
         public float MaximumHealth;
@@ -42,11 +47,13 @@ namespace Reinforce.Decision
         public bool HasTarget;
         public Vector3 TargetLocalPosition;
         public float DetectionRange;
+        public bool IsCrouching, CanFire;
+        public float CurrentAccuracy;
 
         public void WriteTo(float[] observations)
         {
             if (observations == null || observations.Length != Size)
-                throw new ArgumentException("Expected exactly 10 observations.", nameof(observations));
+                throw new ArgumentException("Expected exactly 13 observations.", nameof(observations));
 
             RequirePositive(MaximumHealth);
             RequirePositive(MaximumSpeed);
@@ -54,6 +61,7 @@ namespace Reinforce.Decision
             RequirePositive(DetectionRange);
             RequireFinite(Health);
             RequireFinite(PlanarSpeed);
+            RequireFinite(CurrentAccuracy);
             for (int i = 0; i < 4; i++)
                 RequireFinite(CoverDistances[i]);
 
@@ -74,6 +82,9 @@ namespace Reinforce.Decision
             observations[7] = HasTarget ? Mathf.Clamp(TargetLocalPosition.x / DetectionRange, -1f, 1f) : 0f;
             observations[8] = HasTarget ? Mathf.Clamp(TargetLocalPosition.y / DetectionRange, -1f, 1f) : 0f;
             observations[9] = HasTarget ? Mathf.Clamp(TargetLocalPosition.z / DetectionRange, -1f, 1f) : 0f;
+            observations[10] = IsCrouching ? 1f : 0f;
+            observations[11] = CanFire ? 1f : 0f;
+            observations[12] = Mathf.Clamp01(CurrentAccuracy);
         }
 
         private static void RequirePositive(float value)

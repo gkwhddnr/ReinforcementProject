@@ -1,0 +1,6 @@
+{
+  "name": "Reinforcement.Shooting.TestSupport",
+  "references": ["Reinforcement.Shooting"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false
+}

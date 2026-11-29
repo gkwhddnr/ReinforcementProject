@@ -10,14 +10,17 @@ namespace Reinforce.Training
         [SerializeField] private DecisionAgent secondAgent;
 
         private readonly DuelEpisode episode = new DuelEpisode();
+        private bool settling;
 
         public int EpisodeId => episode.Id;
-        public bool IsRunning => episode.IsRunning;
+        public bool IsRunning => episode.IsRunning || settling;
         public event Action<EpisodeResult> EpisodeFinished;
+        // Self-play needs the last transition to contain only the win/draw/loss signal.
+        public Action FlushBonusTransition { get; set; }
 
         public void Bind(DecisionAgent first, DecisionAgent second)
         {
-            if (episode.IsRunning)
+            if (IsRunning)
                 throw new InvalidOperationException("Stop the match before changing participants.");
             firstAgent = first;
             secondAgent = second;
@@ -25,7 +28,7 @@ namespace Reinforce.Training
 
         public bool StartMatch()
         {
-            if (episode.IsRunning)
+            if (IsRunning)
                 return false;
             if (firstAgent == null || secondAgent == null || firstAgent == secondAgent)
             {
@@ -80,20 +83,45 @@ namespace Reinforce.Training
             if (!episode.Advance(simulationDeltaTime))
                 return;
 
-            firstAgent.StopActions();
-            secondAgent.StopActions();
-            firstAgent.AddReward(episode.GetTerminalReward(0));
-            secondAgent.AddReward(episode.GetTerminalReward(1));
-            firstAgent.EndEpisode();
-            secondAgent.EndEpisode();
-            EpisodeFinished?.Invoke(new EpisodeResult(episode));
+            settling = true;
+            try
+            {
+                firstAgent.StopActions();
+                secondAgent.StopActions();
+                if (FlushBonusTransition != null && (episode.GetBonus(0) != 0f || episode.GetBonus(1) != 0f))
+                {
+                    firstAgent.AddReward(episode.GetBonus(0));
+                    secondAgent.AddReward(episode.GetBonus(1));
+                    FlushBonusTransition();
+                    if (episode.Outcome == DuelOutcome.Aborted) return;
+                    firstAgent.AddReward(episode.GetOutcomeReward(0));
+                    secondAgent.AddReward(episode.GetOutcomeReward(1));
+                }
+                else
+                {
+                    firstAgent.AddReward(episode.GetTerminalReward(0));
+                    secondAgent.AddReward(episode.GetTerminalReward(1));
+                }
+                firstAgent.EndEpisode();
+                secondAgent.EndEpisode();
+                settling = false;
+                EpisodeFinished?.Invoke(new EpisodeResult(episode));
+            }
+            catch
+            {
+                AbortMatch();
+                throw;
+            }
+            finally { settling = false; }
         }
 
         public void AbortMatch()
         {
-            if (!episode.IsRunning)
+            if (!IsRunning)
                 return;
-            episode.Abort();
+            if (settling) episode.AbortSettlement();
+            else episode.Abort();
+            settling = false;
             if (firstAgent != null)
             {
                 firstAgent.InterruptEpisode();

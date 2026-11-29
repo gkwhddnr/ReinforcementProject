@@ -1,0 +1,122 @@
+"""Exercise real Unity observations/actions/reset without optimizer updates."""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+
+import numpy as np
+import yaml
+from mlagents.plugins.trainer_type import register_trainer_plugins
+from mlagents.trainers.behavior_id_utils import BehaviorIdentifiers
+from mlagents.trainers.settings import RunOptions
+from mlagents_envs.environment import UnityEnvironment
+from mlagents_envs.side_channel.engine_configuration_channel import EngineConfigurationChannel
+from .trainer import ArenaPPOTrainer, BRANCHES, SCHEMA, validate_spec
+
+
+def fingerprint(policy):
+    digest = hashlib.sha256()
+    for parameter in policy.actor.parameters():
+        digest.update(parameter.detach().cpu().numpy().tobytes())
+    return digest.hexdigest()
+
+
+def validate_observations(observations):
+    if observations.shape[1:] != (13,) or not np.isfinite(observations).all():
+        raise ValueError("Unity supplied invalid observations")
+    nonnegative = observations[:, [*range(7), 10, 11, 12]]
+    if np.any(nonnegative < 0) or np.any(nonnegative > 1) or np.any(np.abs(observations[:, 7:10]) > 1):
+        raise ValueError("Unity observations are outside the agreed normalized ranges")
+    hidden = observations[:, 6] == 0
+    if np.any(observations[hidden, 7:10] != 0):
+        raise ValueError("An unseen target position leaked into policy observations")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--env", required=True, help="Unity player or Editor (use the .app path on macOS)")
+    parser.add_argument("--project", type=Path, help="Project root when launching the Editor")
+    parser.add_argument("--config", type=Path, default=Path(__file__).resolve().parents[2] / "Data/duel-ppo.yaml")
+    parser.add_argument("--rounds", type=int, default=2)
+    parser.add_argument("--max-decisions", type=int, default=15000)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--port", type=int, default=5105)
+    args = parser.parse_args()
+    if args.rounds < 1 or args.max_decisions < 1:
+        parser.error("rounds and max-decisions must be positive")
+    output = (args.output or Path(tempfile.mkdtemp(prefix="arena-preflight-"))).resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    register_trainer_plugins()
+    options = RunOptions.from_dict(yaml.safe_load(args.config.read_text()))
+    config = options.behaviors["DuelPPO"]
+    run_id = "preflight-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    revision = "unspecified"
+    if args.project:
+        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=args.project, text=True).strip()
+        if subprocess.check_output(["git", "status", "--porcelain"], cwd=args.project):
+            revision += "-dirty"
+    extra = ["--arena-python", f"--arena-seed={args.seed}", f"--arena-run-id={run_id}",
+             f"--arena-results={output}", f"--arena-code-revision={revision}",
+             "-logFile", str(output / "unity.log")]
+    if args.project:
+        extra += ["-projectPath", str(args.project.resolve()), "-executeMethod",
+                  "Reinforce.LearningIntegration.Editor.OutdoorArenaLearningEditor.OpenPythonEnvironment"]
+    channel = EngineConfigurationChannel()
+    channel.set_configuration_parameters(time_scale=50, target_frame_rate=-1)
+    environment = UnityEnvironment(file_name=args.env, seed=args.seed, no_graphics=True,
+                                   base_port=args.port, timeout_wait=120, side_channels=[channel], additional_args=extra)
+    policies, before = {}, {}
+    terminal_count = 0
+    teams = set()
+    seen_crouch = seen_movement = False
+    try:
+        environment.reset()
+        for decisions in range(args.max_decisions):
+            for name, spec in environment.behavior_specs.items():
+                validate_spec(spec)
+                identifiers = BehaviorIdentifiers.from_name_behavior_id(name)
+                teams.add(identifiers.team_id)
+                if name not in policies:
+                    trainer = ArenaPPOTrainer("DuelPPO", 10, config, False, False, args.seed, str(output / "model-check"))
+                    policies[name] = trainer.create_policy(identifiers, spec)
+                    before[name] = fingerprint(policies[name])
+                decision, terminal = environment.get_steps(name)
+                validate_observations(decision.obs[0])
+                seen_crouch |= bool(np.any(decision.obs[0][:, 10] > 0))
+                seen_movement |= bool(np.any(decision.obs[0][:, 1] > 0.001))
+                terminal_count += len(terminal)
+                if len(terminal) and not np.isin(terminal.reward, [-1.0, 0.0, 1.0]).all():
+                    raise AssertionError("Self-play terminal rewards must encode only win/draw/loss")
+                if len(decision):
+                    action = policies[name].get_action(decision).action
+                    if np.any(action.discrete < 0) or np.any(action.discrete >= np.asarray(BRANCHES)):
+                        raise AssertionError("Policy emitted an invalid action")
+                    environment.set_actions(name, action)
+            if terminal_count >= args.rounds * 2:
+                break
+            environment.step()
+        else:
+            raise RuntimeError("Preflight budget ended before enough rounds completed")
+        if teams != {0, 1}:
+            raise AssertionError(f"Expected opposing Team IDs 0 and 1, got {teams}")
+        if not seen_crouch or not seen_movement:
+            raise AssertionError("No actual crouching or movement was observed after policy actions")
+        for name, policy in policies.items():
+            if fingerprint(policy) != before[name]:
+                raise AssertionError("Model parameters changed during non-training preflight")
+        result = dict(schema=SCHEMA, seed=args.seed, decision_batches=decisions + 1,
+                      terminal_agents=terminal_count, teams=sorted(teams), optimizer_updates=0, weights_unchanged=True,
+                      crouch_observed=seen_crouch, movement_observed=seen_movement)
+        (output / "preflight.json").write_text(json.dumps(result, indent=2))
+        print(json.dumps(result, indent=2))
+        print(f"Validation output: {output}")
+    finally:
+        environment.close()
+
+
+if __name__ == "__main__":
+    main()

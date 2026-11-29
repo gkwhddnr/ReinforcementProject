@@ -2,6 +2,7 @@
     "name": "Reinforcement.Shooting.EditMode",
     "references": [
         "Reinforcement.Shooting",
+        "Reinforcement.Shooting.TestSupport",
         "Reinforcement.Shooting.Demo",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

@@ -1,0 +1,82 @@
+using System.IO;
+using Reinforce.Training;
+using ReinProject.Landscape;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace Reinforce.LearningIntegration.Editor
+{
+    public static class OutdoorArenaLearningEditor
+    {
+        public const string ScenePath = "Assets/김현석/Training/Scenes/OutdoorArenaLearning.unity";
+        public const string SettingsPath = "Assets/김현석/Training/Data/OutdoorArenaLearning.asset";
+
+        [MenuItem("Tools/Reinforcement/Create or Open Learning Scene")]
+        public static void CreateOrOpen()
+        {
+            if (EditorApplication.isPlaying) throw new System.InvalidOperationException("Stop Play Mode before editing the learning scene.");
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var settings = AssetDatabase.LoadAssetAtPath<LearningSettings>(SettingsPath);
+            if (!settings)
+            {
+                settings = ScriptableObject.CreateInstance<LearningSettings>();
+                AssetDatabase.CreateAsset(settings, SettingsPath);
+            }
+            if (File.Exists(ScenePath))
+            {
+                EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+                return;
+            }
+            if (!AssetDatabase.IsValidFolder("Assets/김현석/Training/Scenes"))
+                AssetDatabase.CreateFolder("Assets/김현석/Training", "Scenes");
+            var source = EditorSceneManager.OpenScene("Assets/하종욱/Landscape/Scenes/OutdoorArena.unity", OpenSceneMode.Single);
+            // Save an owned copy before adding learning components; the owner's source scene is preserved.
+            EditorSceneManager.SaveScene(source, ScenePath, true);
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var arena = Object.FindFirstObjectByType<ArenaSpawnManager>();
+            if (!arena) throw new System.InvalidOperationException("The arena scene has no spawn manager.");
+            var session = arena.gameObject.AddComponent<OutdoorArenaLearningSession>();
+            session.Configure(arena, settings);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void OpenPythonEnvironment()
+        {
+            CreateOrOpen();
+            EditorApplication.isPlaying = true;
+        }
+
+        [InitializeOnLoadMethod]
+        private static void InstallBatchExit()
+        {
+            if (!Application.isBatchMode || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "--arena-python") < 0)
+                return;
+            // Editor callbacks are lost on domain reload; SessionState survives the Play/Edit transition.
+            EditorApplication.playModeStateChanged += state =>
+            {
+                if (state == PlayModeStateChange.EnteredPlayMode) SessionState.SetBool("ArenaBatchPlayed", true);
+            };
+            EditorApplication.update += () =>
+            {
+                if (SessionState.GetBool("ArenaBatchPlayed", false) &&
+                    !EditorApplication.isPlayingOrWillChangePlaymode && !EditorApplication.isCompiling)
+                    EditorApplication.Exit(0);
+            };
+        }
+
+        [MenuItem("Tools/Reinforcement/Enable Python Policy In Learning Scene")]
+        public static void EnablePythonPolicy()
+        {
+            if (EditorApplication.isPlaying) throw new System.InvalidOperationException("Stop Play Mode before changing policy mode.");
+            var session = Object.FindFirstObjectByType<OutdoorArenaLearningSession>();
+            if (!session) throw new System.InvalidOperationException("Open the owned learning scene first.");
+            var serialized = new SerializedObject(session);
+            serialized.FindProperty("usePythonPolicy").boolValue = true;
+            serialized.ApplyModifiedProperties();
+            EditorSceneManager.MarkSceneDirty(session.gameObject.scene);
+        }
+    }
+}

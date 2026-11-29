@@ -19,11 +19,13 @@ namespace Reinforce.Training
         private int heuristicMovement;
         private int heuristicRotation;
         private int heuristicFire;
+        private int heuristicMode;
         private int decisionTicks;
         private bool episodeBegun;
 
         public bool IsRunning { get; private set; }
         public int EpisodeId { get; private set; }
+        public int DecisionPeriod { get => decisionPeriod; set => decisionPeriod = Mathf.Clamp(value, 1, 20); }
 
         protected override void OnDisable()
         {
@@ -63,11 +65,11 @@ namespace Reinforce.Training
             var brain = GetComponent<BehaviorParameters>().BrainParameters;
             var spec = brain.ActionSpec;
             if (brain.VectorObservationSize != ObservationFrame.Size || brain.NumStackedVectorObservations != 1 ||
-                spec.NumContinuousActions != 0 || spec.NumDiscreteActions != 3 ||
-                spec.BranchSizes[0] != 5 || spec.BranchSizes[1] != 3 || spec.BranchSizes[2] != 2 ||
+                spec.NumContinuousActions != 0 || spec.NumDiscreteActions != 4 ||
+                spec.BranchSizes[0] != 5 || spec.BranchSizes[1] != 3 || spec.BranchSizes[2] != 2 || spec.BranchSizes[3] != 3 ||
                 GetComponent<DecisionRequester>() != null)
             {
-                Debug.LogError("Expected 10 observations, one stack, discrete branches [5,3,2], and no DecisionRequester.", this);
+                Debug.LogError("Expected 13 observations, one stack, discrete branches [5,3,2,3], and no DecisionRequester.", this);
                 return false;
             }
 
@@ -125,15 +127,16 @@ namespace Reinforce.Training
             }
 
             var discrete = actions.DiscreteActions;
-            bridge.ApplyAction(new DecisionAction(discrete[0], discrete[1], discrete[2]));
+            bridge.ApplyAction(new DecisionAction(discrete[0], discrete[1], discrete[2], discrete[3]));
         }
 
-        public void SetHeuristicAction(int movement, int rotation, int fire)
+        public void SetHeuristicAction(int movement, int rotation, int fire, int movementMode = 0)
         {
-            _ = new DecisionAction(movement, rotation, fire);
+            _ = new DecisionAction(movement, rotation, fire, movementMode);
             heuristicMovement = movement;
             heuristicRotation = rotation;
             heuristicFire = fire;
+            heuristicMode = movementMode;
         }
 
         public override void Heuristic(in ActionBuffers actionsOut)
@@ -142,6 +145,13 @@ namespace Reinforce.Training
             discrete[0] = heuristicMovement;
             discrete[1] = heuristicRotation;
             discrete[2] = heuristicFire;
+            discrete[3] = heuristicMode;
+        }
+
+        public void RequestSettlementObservation()
+        {
+            RefreshObservations();
+            RequestDecision();
         }
 
         private void RequestStep(int academyStep)

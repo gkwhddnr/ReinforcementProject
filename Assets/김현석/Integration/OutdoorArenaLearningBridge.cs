@@ -1,0 +1,74 @@
+using Reinforce.Decision;
+using Reinforce.Integration;
+using Reinforce.Movement;
+using Reinforce.Training;
+using ReinProject.Landscape;
+using UnityEngine;
+
+namespace Reinforce.LearningIntegration
+{
+    public sealed class OutdoorArenaLearningBridge : LearningBridge
+    {
+        private PlayerCombatIntegration combatant;
+        private ArenaEnvironment arena;
+        private LearningSettings settings;
+        private DecisionAction action;
+        public DecisionAction LastAction => action;
+        public override bool IsReady => combatant && arena && arena.IsReady && settings &&
+            combatant.LearningControlled && combatant.IsMovementReady && combatant.IsWeaponReady;
+
+        public void Configure(PlayerCombatIntegration source, ArenaEnvironment environment, LearningSettings configuration)
+        {
+            combatant = source;
+            arena = environment;
+            settings = configuration;
+        }
+
+        public override bool TryReadObservation(out ObservationFrame frame)
+        {
+            frame = default;
+            if (!IsReady) return false;
+            var distances = Vector4.one * settings.coverSensorRange;
+            Vector3 origin = combatant.Actor.AimPoint;
+            Vector3 forward = combatant.transform.forward;
+            Vector3 right = combatant.transform.right;
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 direction = i == 0 ? forward : i == 1 ? right : i == 2 ? -forward : -right;
+                if (ArenaCoverQuery.TryGetOccluder(gameObject.scene, origin, origin + direction * settings.coverSensorRange,
+                    out _, out var hit)) distances[i] = hit.distance;
+            }
+            bool visible = combatant.HasTarget && combatant.Weapon.Target.Alive;
+            frame = new ObservationFrame
+            {
+                Health = combatant.Actor.Health, MaximumHealth = combatant.Actor.MaxHealth,
+                PlanarSpeed = Vector3.ProjectOnPlane(combatant.Velocity, Vector3.up).magnitude,
+                MaximumSpeed = combatant.MaximumSpeed, CoverDistances = distances,
+                CoverSensorRange = settings.coverSensorRange, HasTarget = visible,
+                TargetLocalPosition = visible ? combatant.transform.InverseTransformPoint(combatant.TargetAimPoint) : Vector3.zero,
+                DetectionRange = combatant.MaxDetectionRange,
+                IsCrouching = combatant.Posture == PostureState.Crouching,
+                CanFire = combatant.CanFire, CurrentAccuracy = combatant.CurrentAccuracy
+            };
+            return true;
+        }
+
+        public override void ApplyAction(DecisionAction value) => action = value;
+
+        public void StepMovement()
+        {
+            combatant.Movement.StepLearningInput(new MovementInputData
+            {
+                MoveVector = action.Move, IsSprint = action.Sprint, IsCrouch = action.Crouch,
+                IsFire = action.Fire, LookDirection = combatant.transform.forward
+            }, action.Turn, settings.turnDegreesPerSecond);
+        }
+
+        public override void ResetForEpisode(int episodeId)
+        {
+            if (!IsReady || combatant.CurrentEpisodeId != episodeId)
+                throw new System.InvalidOperationException("Arena must reset both participants before starting the learning episode.");
+            action = default;
+        }
+    }
+}

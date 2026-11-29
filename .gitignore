@@ -28,6 +28,14 @@ Thumbs.db
 !.env.example
 __pycache__/
 .venv/
+.python-runtime/
+*.egg-info/
+*.egg-info.meta
+__pycache__.meta
+.pytest_cache/
+.pytest_cache.meta
+/results/
+/Assets/김현석/Training/Python/results/
 /.[Uu]nity/
 /.agents/
 /.claude/

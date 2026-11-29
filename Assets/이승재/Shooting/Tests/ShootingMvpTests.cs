@@ -10,7 +10,7 @@ namespace Reinforcement.Shooting.Tests
     public sealed class ShootingMvpTests
     {
         private const int Episode = 17, Seed = 20261120, Layer = 30, Mask = 1 << Layer;
-        private Scene previous, scene;
+        private Scene scene;
         private Transform root, eye, mount, muzzle;
         private RecordingShotActor owner, target;
         private ShootingSettings settings;
@@ -21,8 +21,8 @@ namespace Reinforcement.Shooting.Tests
         [SetUp]
         public void SetUp()
         {
-            previous = SceneManager.GetActiveScene();
-            scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            // Test Runner owns the bootstrap scene; Single also works when it is untitled.
+            scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             try
             {
                 SceneManager.SetActiveScene(scene);
@@ -33,7 +33,7 @@ namespace Reinforcement.Shooting.Tests
                 eye = Child(owner.transform, "Eye", new Vector3(0f, 1.65f, 0f));
                 mount = Child(owner.transform, "Mount", new Vector3(0.45f, 0.9f, 0f));
                 muzzle = Child(mount, "Muzzle", new Vector3(0.2f, 0f, 0.55f));
-                settings = new ShootingSettings { accuracy = 1f, mask = Mask, tracerSeconds = 0f };
+                settings = new ShootingSettings { accuracy = 1f, mask = Mask, tracerSeconds = 0f, useDynamicAccuracy = false };
                 weapon = owner.gameObject.AddComponent<ShootingWeapon>();
                 weapon.Configure(owner, eye, mount, muzzle, settings);
                 weapon.ResetEpisode(Episode, Seed);
@@ -54,8 +54,8 @@ namespace Reinforcement.Shooting.Tests
         public void TearDown()
         {
             if (weapon) weapon.ShotResolved -= shots.Add;
-            if (previous.IsValid() && previous.isLoaded) SceneManager.SetActiveScene(previous);
-            if (scene.IsValid() && scene.isLoaded) EditorSceneManager.CloseScene(scene, true);
+            if (scene.IsValid() && scene.isLoaded)
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             shots.Clear();
         }
 

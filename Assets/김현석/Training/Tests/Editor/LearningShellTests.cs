@@ -37,7 +37,7 @@ namespace Reinforce.Training.Tests
             frame.HasTarget = true;
             frame.TargetLocalPosition = new Vector3(5f, -10f, 30f);
             frame.WriteTo(values);
-            CollectionAssert.AreEqual(new[] { 0.6f, 0.5f, 0f, 0.5f, 1f, 1f, 1f, 0.25f, -0.5f, 1f }, values);
+            CollectionAssert.AreEqual(new[] { 0.6f, 0.5f, 0f, 0.5f, 1f, 1f, 1f, 0.25f, -0.5f, 1f, 0f, 0f, 0f }, values);
 
             frame.HasTarget = false;
             frame.TargetLocalPosition = new Vector3(float.NaN, float.PositiveInfinity, 1000f);
@@ -184,6 +184,30 @@ namespace Reinforce.Training.Tests
         }
 
         [Test]
+        public void InterruptedBonusSettlementDoesNotFinishTheOldRoundAgain()
+        {
+            var first = CreateAgent(out _);
+            var second = CreateAgent(out _);
+            Academy.Instance.AutomaticSteppingEnabled = false;
+            Academy.Instance.EnvironmentStep();
+            var controller = CreateObject("Match").AddComponent<MatchEpisodeController>();
+            controller.Bind(first, second);
+            Assert.IsTrue(controller.StartMatch());
+            int results = 0;
+            DuelOutcome outcome = DuelOutcome.None;
+            controller.EpisodeFinished += result => { results++; outcome = result.Outcome; };
+            controller.FlushBonusTransition = controller.AbortMatch;
+            controller.QueueTerminalBonus(controller.EpisodeId, 0, "bonus", 0.1f);
+            controller.ReportDefeat(controller.EpisodeId, 1);
+            controller.CompleteSimulationStep(0.02f);
+            Assert.AreEqual(1, results);
+            Assert.AreEqual(DuelOutcome.Aborted, outcome);
+            Assert.IsFalse(controller.IsRunning);
+            Assert.IsFalse(first.IsRunning);
+            Assert.IsFalse(second.IsRunning);
+        }
+
+        [Test]
         public void MissingBridgeBlocksMatchAndStopsPreparedParticipant()
         {
             DecisionAgent first = CreateAgent(out var firstBridge);
@@ -237,8 +261,8 @@ namespace Reinforce.Training.Tests
             var behavior = item.AddComponent<BehaviorParameters>();
             behavior.BehaviorName = "DuelPPO";
             behavior.BehaviorType = BehaviorType.HeuristicOnly;
-            behavior.BrainParameters.VectorObservationSize = 10;
-            behavior.BrainParameters.ActionSpec = ActionSpec.MakeDiscrete(5, 3, 2);
+            behavior.BrainParameters.VectorObservationSize = ObservationFrame.Size;
+            behavior.BrainParameters.ActionSpec = ActionSpec.MakeDiscrete(5, 3, 2, 3);
             bridge = item.AddComponent<StubLearningBridge>();
             var agent = item.AddComponent<DecisionAgent>();
             agent.Bind(bridge);

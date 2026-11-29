@@ -30,6 +30,18 @@ namespace ReinProject.Landscape
         private PlayerCombatIntegration _instanceA;
         private PlayerCombatIntegration _instanceB;
         private ISpawnStrategy _spawnStrategy;
+        public bool LearningControlled { get; private set; }
+
+        public void SetLearningControl(bool controlled) => LearningControlled = controlled;
+
+        public bool PrepareLearningEpisode(int episodeId, int seed)
+        {
+            if (!LearningControlled || episodeId < 1)
+                throw new System.InvalidOperationException("Enable learning control and supply a positive episode ID.");
+            _currentEpisode = episodeId;
+            _initialSeed = seed;
+            return SpawnOrResetEpisode();
+        }
 
         public PlayerCombatIntegration CombatantA => _instanceA;
         public PlayerCombatIntegration CombatantB => _instanceB;
@@ -43,7 +55,7 @@ namespace ReinProject.Landscape
 
         private void Start()
         {
-            if (_autoSpawnOnStart)
+            if (_autoSpawnOnStart && !LearningControlled)
             {
                 SpawnOrResetEpisode();
             }
@@ -51,6 +63,7 @@ namespace ReinProject.Landscape
 
         private void Update()
         {
+            if (LearningControlled) return;
             // [R] 키 입력 시 에피소드 즉시 리셋 및 재스폰
             if (Input.GetKeyDown(KeyCode.R))
             {
@@ -143,8 +156,14 @@ namespace ReinProject.Landscape
             _instanceA.SetOpponents(new ShotActor[] { _instanceB.Actor });
             _instanceB.SetOpponents(new ShotActor[] { _instanceA.Actor });
 
+            if (LearningControlled)
+            {
+                PrepareLearningCombatant(_instanceA, _currentEpisode, _initialSeed);
+                PrepareLearningCombatant(_instanceB, _currentEpisode, unchecked(_initialSeed + 1));
+            }
+
             // 테스트용 간이 교전 봇 연결 (선택)
-            if (_enableDuelBots)
+            if (_enableDuelBots && !LearningControlled)
             {
                 SetupDuelBot(_instanceA, _instanceB);
                 SetupDuelBot(_instanceB, _instanceA);
@@ -175,6 +194,14 @@ namespace ReinProject.Landscape
             {
                 combatant.Movement.SetInputProvider(bridge);
             }
+        }
+
+        private static void PrepareLearningCombatant(PlayerCombatIntegration combatant, int episodeId, int seed)
+        {
+            if (combatant.TryGetComponent(out ArenaDuelBot bot)) bot.enabled = false;
+            combatant.SetLearningControl(true);
+            combatant.InitializeRig();
+            combatant.ResetCombatEpisode(episodeId, seed);
         }
 
         private static void SetupDuelBot(PlayerCombatIntegration attacker, PlayerCombatIntegration target)
