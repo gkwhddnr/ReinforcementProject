@@ -7168,7 +7168,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Reinforce.LearningIntegration.OutdoorArenaLearningSession
   arena: {fileID: 556575498}
   settings: {fileID: 11400000, guid: f61b5bb7a46f84369845be41821db9f7, type: 2}
-  usePythonPolicy: 0
+  usePythonPolicy: 1
   automaticSimulation: 1
 --- !u!1 &565512556
 GameObject:

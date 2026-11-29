@@ -9,7 +9,7 @@ namespace Reinforce.Training
         public const string Schema = "duel-v1-13-5323";
         [Header("Provisional: discuss rotation and decision timing")]
         [Min(1)] public int decisionPeriod = 5;
-        [Min(0)] public float turnDegreesPerSecond = 360f;
+        [Min(0)] public float turnDegreesPerSecond = 15f;
         public int runSeed = 42;
         [Min(0)] public float reactionDelay = 0.2f;
         [Min(0.01f)] public float coverSensorRange = 10f;
