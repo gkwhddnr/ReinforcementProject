@@ -30,6 +30,7 @@ namespace ReinProject.Landscape
         private PlayerCombatIntegration _instanceA;
         private PlayerCombatIntegration _instanceB;
         private ISpawnStrategy _spawnStrategy;
+        private ArenaManualCombatant _manualTest;
         public bool LearningControlled { get; private set; }
 
         public void SetLearningControl(bool controlled) => LearningControlled = controlled;
@@ -50,6 +51,7 @@ namespace ReinProject.Landscape
         private void Awake()
         {
             _arena = GetComponent<ArenaEnvironment>();
+            _manualTest = GetComponent<ArenaManualCombatant>();
             UpdateStrategyInstance();
         }
 
@@ -63,7 +65,7 @@ namespace ReinProject.Landscape
 
         private void Update()
         {
-            if (LearningControlled) return;
+            if (LearningControlled || (_manualTest && _manualTest.IsActive)) return;
             // [R] 키 입력 시 에피소드 즉시 리셋 및 재스폰
             if (Input.GetKeyDown(KeyCode.R))
             {
