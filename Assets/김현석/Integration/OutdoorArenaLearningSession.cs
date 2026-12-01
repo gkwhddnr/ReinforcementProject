@@ -20,6 +20,7 @@ namespace Reinforce.LearningIntegration
         [SerializeField] private LearningSettings settings;
         [SerializeField] private bool usePythonPolicy;
         [SerializeField] private bool automaticSimulation = true;
+        [SerializeField] private bool startOfflineInEditor = true;
         private readonly CombatTelemetryBuffer shots = new CombatTelemetryBuffer();
         private readonly DuelMetrics metrics = new DuelMetrics();
         private readonly DecisionAgent[] agents = new DecisionAgent[2];
@@ -51,6 +52,15 @@ namespace Reinforce.LearningIntegration
 
         private void Awake()
         {
+            if (!enabled)
+                return;
+
+            if (Application.isEditor && !startOfflineInEditor && !usePythonPolicy && !HasArgument("--arena-python"))
+            {
+                enabled = false;
+                return;
+            }
+
             if (!arena) arena = GetComponent<ArenaSpawnManager>();
             if (arena) arena.SetLearningControl(true);
         }
