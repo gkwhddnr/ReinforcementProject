@@ -150,8 +150,14 @@ namespace Reinforce.Training
 
         public void RequestSettlementObservation()
         {
-            RefreshObservations();
+            RefreshSettlementObservation();
             RequestDecision();
+        }
+
+        internal void RefreshSettlementObservation()
+        {
+            if (!RefreshObservations())
+                throw new InvalidOperationException("Cannot settle the round without a valid final observation.");
         }
 
         private void RequestStep(int academyStep)

@@ -88,8 +88,12 @@ namespace Reinforce.Training
             {
                 firstAgent.StopActions();
                 secondAgent.StopActions();
+                firstAgent.RefreshSettlementObservation();
+                secondAgent.RefreshSettlementObservation();
                 if (FlushBonusTransition != null && (episode.GetBonus(0) != 0f || episode.GetBonus(1) != 0f))
                 {
+                    firstAgent.RequestDecision();
+                    secondAgent.RequestDecision();
                     firstAgent.AddReward(episode.GetBonus(0));
                     secondAgent.AddReward(episode.GetBonus(1));
                     FlushBonusTransition();

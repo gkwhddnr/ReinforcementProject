@@ -19,6 +19,8 @@ namespace Reinforce.LearningIntegration
         [SerializeField] private ArenaSpawnManager arena;
         [SerializeField] private LearningSettings settings;
         [SerializeField] private bool usePythonPolicy;
+        [Tooltip("For manual Editor runs, enter the trainer --run-id to match its checkpoints.")]
+        [SerializeField] private string trainingRunId;
         [SerializeField] private bool automaticSimulation = true;
         [SerializeField] private bool startOfflineInEditor = true;
         private readonly CombatTelemetryBuffer shots = new CombatTelemetryBuffer();
@@ -72,6 +74,9 @@ namespace Reinforce.LearningIntegration
             yield return null;
             try
             {
+                bool pythonRequested = usePythonPolicy || HasArgument("--arena-python");
+                if (pythonRequested && !Academy.Instance.IsCommunicatorOn)
+                    throw new InvalidOperationException("Python policy requires a connected trainer. Check the trainer and SSH tunnel, then restart Play Mode.");
                 previousAutomaticStepping = Academy.Instance.AutomaticSteppingEnabled;
                 Academy.Instance.AutomaticSteppingEnabled = false;
                 ownsAcademy = true;
@@ -81,7 +86,7 @@ namespace Reinforce.LearningIntegration
                     var behavior = combatants[i].gameObject.AddComponent<BehaviorParameters>();
                     behavior.BehaviorName = "DuelPPO";
                     behavior.TeamId = i;
-                    behavior.BehaviorType = usePythonPolicy || HasArgument("--arena-python")
+                    behavior.BehaviorType = pythonRequested
                         ? BehaviorType.Default : BehaviorType.HeuristicOnly;
                     behavior.BrainParameters.VectorObservationSize = Reinforce.Decision.ObservationFrame.Size;
                     behavior.BrainParameters.NumStackedVectorObservations = 1;
@@ -96,7 +101,7 @@ namespace Reinforce.LearningIntegration
                 match = gameObject.AddComponent<MatchEpisodeController>();
                 match.Bind(agents[0], agents[1]);
                 match.EpisodeFinished += FinishRound;
-                match.FlushBonusTransition = FlushBonusTransition;
+                match.FlushBonusTransition = Academy.Instance.EnvironmentStep;
                 WriteManifest();
                 Academy.Instance.EnvironmentStep();
                 Academy.Instance.OnEnvironmentReset += HandleEnvironmentReset;
@@ -206,13 +211,6 @@ namespace Reinforce.LearningIntegration
                 environment.TryGetCover(query.Contact.Collider, out _);
         }
 
-        private void FlushBonusTransition()
-        {
-            // Send bonuses on a nonterminal transition; GhostTrainer reads only the final reward for Elo.
-            foreach (var agent in agents) agent.RequestSettlementObservation();
-            Academy.Instance.EnvironmentStep();
-        }
-
         private void FinishRound(EpisodeResult result)
         {
             if (result.Outcome != DuelOutcome.Aborted) CompletedRounds++;
@@ -228,8 +226,9 @@ namespace Reinforce.LearningIntegration
 
         private void WriteManifest()
         {
-            runId = Argument("--arena-run-id", "review-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
-            if (string.IsNullOrWhiteSpace(runId) || runId.Any(c => !char.IsLetterOrDigit(c) && c != '-' && c != '_' && c != '.'))
+            runId = Argument("--arena-run-id", string.IsNullOrEmpty(trainingRunId)
+                ? "review-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") : trainingRunId);
+            if (string.IsNullOrWhiteSpace(runId) || runId == "." || runId == ".." || runId.Any(c => !char.IsLetterOrDigit(c) && c != '-' && c != '_' && c != '.'))
                 throw new ArgumentException("Run ID may contain only letters, digits, dots, hyphens and underscores.");
             sessionId = Guid.NewGuid().ToString("N");
             string directory = Path.Combine(Argument("--arena-results", Path.Combine(Application.persistentDataPath, "LearningRuns")), runId, sessionId);

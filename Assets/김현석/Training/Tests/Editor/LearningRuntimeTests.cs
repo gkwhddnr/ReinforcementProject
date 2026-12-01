@@ -77,12 +77,35 @@ namespace Reinforce.Training.Tests
         }
 
         [UnityTest]
-        public IEnumerator OwnedSceneRunsBodyActionsDrawSettlementAndFixedRespawn()
+        public IEnumerator PythonModeWithoutTrainerDoesNotStartOrRecordARound()
         {
             yield return new EnterPlayMode();
+            LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("Python policy requires a connected trainer"));
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
                 "Assets/김현석/Training/Scenes/OutdoorArenaLearning.unity", new LoadSceneParameters(LoadSceneMode.Single));
             Type type = Type.GetType("Reinforce.LearningIntegration.OutdoorArenaLearningSession, Assembly-CSharp", true);
+            var session = UnityEngine.Object.FindFirstObjectByType(type);
+            double deadline = EditorApplication.timeSinceStartup + 5d;
+            while (type.GetProperty("Failure").GetValue(session) == null && EditorApplication.timeSinceStartup < deadline)
+                yield return null;
+            Assert.That((string)type.GetProperty("Failure").GetValue(session), Does.Contain("connected trainer"));
+            Assert.IsFalse((bool)type.GetProperty("IsReady").GetValue(session));
+            Assert.IsNull(type.GetProperty("RecordsPath").GetValue(session));
+            yield return new ExitPlayMode();
+        }
+
+        [UnityTest]
+        public IEnumerator OwnedSceneRunsBodyActionsDrawSettlementAndFixedRespawn()
+        {
+            yield return new EnterPlayMode();
+            Type type = Type.GetType("Reinforce.LearningIntegration.OutdoorArenaLearningSession, Assembly-CSharp", true);
+            SceneManager.sceneLoaded += SelectOfflinePolicy;
+            try
+            {
+                yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
+                    "Assets/김현석/Training/Scenes/OutdoorArenaLearning.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            }
+            finally { SceneManager.sceneLoaded -= SelectOfflinePolicy; }
             var session = (Component)UnityEngine.Object.FindFirstObjectByType(type);
             type.GetProperty("AutomaticSimulation").SetValue(session, false);
             double deadline = EditorApplication.timeSinceStartup + 5d;
@@ -109,6 +132,7 @@ namespace Reinforce.Training.Tests
             type.GetMethod("StepSimulation").Invoke(session, null);
             Assert.AreEqual(1, (int)type.GetProperty("CompletedRounds").GetValue(session));
             string path = (string)type.GetProperty("RecordsPath").GetValue(session);
+            Assert.AreEqual("offline-test", Directory.GetParent(Path.GetDirectoryName(path)).Name);
             Assert.That(File.ReadAllText(path), Does.Contain("\"outcome\":\"Draw\""));
             type.GetMethod("StepSimulation").Invoke(session, null);
             Assert.AreEqual(2, (int)type.GetProperty("EpisodeId").GetValue(session));
@@ -118,6 +142,15 @@ namespace Reinforce.Training.Tests
             Assert.IsFalse(frame.IsCrouching);
             Assert.IsNull(type.GetProperty("Failure").GetValue(session));
             yield return new ExitPlayMode();
+        }
+
+        private static void SelectOfflinePolicy(Scene scene, LoadSceneMode mode)
+        {
+            Type type = Type.GetType("Reinforce.LearningIntegration.OutdoorArenaLearningSession, Assembly-CSharp", true);
+            var options = new SerializedObject(UnityEngine.Object.FindFirstObjectByType(type));
+            options.FindProperty("usePythonPolicy").boolValue = false;
+            options.FindProperty("trainingRunId").stringValue = "offline-test";
+            options.ApplyModifiedPropertiesWithoutUndo();
         }
 
         [UnityTearDown]

@@ -207,6 +207,29 @@ namespace Reinforce.Training.Tests
             Assert.IsFalse(second.IsRunning);
         }
 
+        [TestCase(0f)]
+        [TestCase(0.1f)]
+        public void InvalidSettlementObservationAbortsBeforeFlushingReward(float bonus)
+        {
+            var first = CreateAgent(out _);
+            var second = CreateAgent(out var bridge);
+            Academy.Instance.AutomaticSteppingEnabled = false;
+            Academy.Instance.EnvironmentStep();
+            var controller = CreateObject("Match").AddComponent<MatchEpisodeController>();
+            controller.Bind(first, second);
+            Assert.IsTrue(controller.StartMatch());
+            var outcome = DuelOutcome.None;
+            controller.EpisodeFinished += result => outcome = result.Outcome;
+            controller.FlushBonusTransition = () => Assert.Fail("Invalid observations must not be sent");
+            controller.QueueTerminalBonus(controller.EpisodeId, 0, "bonus", bonus);
+            controller.ReportDefeat(controller.EpisodeId, 1);
+            bridge.enabled = false;
+            LogAssert.Expect(LogType.Error, "Learning observations are unavailable; stop and reconnect the environment.");
+            Assert.Throws<System.InvalidOperationException>(() => controller.CompleteSimulationStep(0.02f));
+            Assert.AreEqual(DuelOutcome.Aborted, outcome);
+            Assert.IsFalse(controller.IsRunning);
+        }
+
         [Test]
         public void MissingBridgeBlocksMatchAndStopsPreparedParticipant()
         {

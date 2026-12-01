@@ -35,6 +35,13 @@ def validate_observations(observations):
         raise ValueError("An unseen target position leaked into policy observations")
 
 
+def completed_terminals(terminal):
+    rewards = terminal.reward[~terminal.interrupted]
+    if not np.isin(rewards, [-1.0, 0.0, 1.0]).all():
+        raise AssertionError("Self-play terminal rewards must encode only win/draw/loss")
+    return len(rewards)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--env", required=True, help="Unity player or Editor (use the .app path on macOS)")
@@ -70,7 +77,8 @@ def main():
     environment = UnityEnvironment(file_name=args.env, seed=args.seed, no_graphics=True,
                                    base_port=args.port, timeout_wait=120, side_channels=[channel], additional_args=extra)
     policies, before = {}, {}
-    terminal_count = 0
+    completed = {0: 0, 1: 0}
+    interrupted = 0
     teams = set()
     seen_crouch = seen_movement = False
     try:
@@ -79,6 +87,8 @@ def main():
             for name, spec in environment.behavior_specs.items():
                 validate_spec(spec)
                 identifiers = BehaviorIdentifiers.from_name_behavior_id(name)
+                if identifiers.team_id not in completed:
+                    raise AssertionError(f"Unexpected self-play team: {identifiers.team_id}")
                 teams.add(identifiers.team_id)
                 if name not in policies:
                     trainer = ArenaPPOTrainer("DuelPPO", 10, config, False, False, args.seed, str(output / "model-check"))
@@ -88,15 +98,14 @@ def main():
                 validate_observations(decision.obs[0])
                 seen_crouch |= bool(np.any(decision.obs[0][:, 10] > 0))
                 seen_movement |= bool(np.any(decision.obs[0][:, 1] > 0.001))
-                terminal_count += len(terminal)
-                if len(terminal) and not np.isin(terminal.reward, [-1.0, 0.0, 1.0]).all():
-                    raise AssertionError("Self-play terminal rewards must encode only win/draw/loss")
+                completed[identifiers.team_id] += completed_terminals(terminal)
+                interrupted += int(np.count_nonzero(terminal.interrupted))
                 if len(decision):
                     action = policies[name].get_action(decision).action
                     if np.any(action.discrete < 0) or np.any(action.discrete >= np.asarray(BRANCHES)):
                         raise AssertionError("Policy emitted an invalid action")
                     environment.set_actions(name, action)
-            if terminal_count >= args.rounds * 2:
+            if min(completed.values()) >= args.rounds:
                 break
             environment.step()
         else:
@@ -109,7 +118,8 @@ def main():
             if fingerprint(policy) != before[name]:
                 raise AssertionError("Model parameters changed during non-training preflight")
         result = dict(schema=SCHEMA, seed=args.seed, decision_batches=decisions + 1,
-                      terminal_agents=terminal_count, teams=sorted(teams), optimizer_updates=0, weights_unchanged=True,
+                      terminal_agents=sum(completed.values()), completed_by_team=completed,
+                      interrupted_agents=interrupted, teams=sorted(teams), optimizer_updates=0, weights_unchanged=True,
                       crouch_observed=seen_crouch, movement_observed=seen_movement)
         (output / "preflight.json").write_text(json.dumps(result, indent=2))
         print(json.dumps(result, indent=2))

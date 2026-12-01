@@ -10,7 +10,7 @@ from mlagents.trainers.settings import RunOptions
 from mlagents.trainers.torch_entities.layers import LinearEncoder, Swish
 from mlagents_envs.base_env import ActionSpec, BehaviorSpec, ObservationSpec, DimensionProperty, ObservationType, DecisionSteps
 from reinforce_arena.trainer import ArenaPPOTrainer, validate_spec
-from reinforce_arena.preflight import fingerprint, validate_observations
+from reinforce_arena.preflight import completed_terminals, fingerprint, validate_observations
 from reinforce_arena.report import summarize
 
 
@@ -54,6 +54,17 @@ def test_registered_model_and_critic_use_two_relu_layers_without_updates(tmp_pat
     onnx.checker.check_model(model)
     assert any(node.op_type == "Relu" for node in model.graph.node)
     assert "discrete_actions" in {output.name for output in model.graph.output}
+
+
+def test_preflight_distinguishes_draws_from_interrupted_terminals():
+    from mlagents_envs.base_env import TerminalSteps
+    terminal = TerminalSteps.empty(specification())
+    terminal.interrupted = np.array([False, True])
+    terminal.reward = np.array([0.0, 0.0])
+    assert completed_terminals(terminal) == 1
+    terminal.reward[0] = 0.5
+    with pytest.raises(AssertionError):
+        completed_terminals(terminal)
 
 
 def test_schema_and_hidden_information_are_rejected():

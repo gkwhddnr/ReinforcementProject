@@ -106,7 +106,7 @@ uv pip install --python .venv/bin/python --no-deps -e Assets/김현석/Training/
 
 Python 패키지는 Unity 패키지의 원본 커밋 `82ce4998f18bbe05eb3de834cace09fc6564ba8e`에 고정했다. 소스 버전은 `mlagents / mlagents-envs 1.2.0.dev0`이다. PyTorch 2.8.0과 설치한 의존성 버전은 lock 파일에 기록한다. 설치 결과·가상환경·캐시·실험 결과는 커밋하지 않는다.
 
-Unity에서 `Tools > Reinforcement > Create or Open Learning Scene`으로 학습 씬을 연다. 현재 저장된 씬은 `usePythonPolicy=1`이므로 Python 연결을 사용하는 모드다. 수동 동작 확인은 Play 전에 Session의 Use Python Policy를 해제한다. Python 학습기를 실행하지 않으면 Play만으로 PPO 학습이 시작되지는 않는다. Inspector의 LearningSettings에서 임시값을 검토한다.
+Unity에서 `Tools > Reinforcement > Create or Open Learning Scene`으로 학습 씬을 연다. 현재 저장된 씬은 `usePythonPolicy=1`이므로 Python 연결을 사용하는 모드다. 수동 동작 확인은 Play 전에 Session의 Use Python Policy를 해제한다. Python 모드에서 트레이너 연결에 실패하면 경기를 시작하지 않는다. 서버의 Jupyter로 학습할 때는 PC의 SSH 터널을 열고, 서버에 `Listening on port 5004`가 표시되면 Play를 누른다. Play 전에 Session의 **Training Run Id**에 서버의 `--run-id` 값을 입력하면 양쪽 기록을 대조할 수 있다. Unity 명령줄의 `--arena-run-id`가 Inspector 값보다 우선하며, 둘 다 생략하면 기존처럼 시각 기반 ID를 사용한다. Inspector의 LearningSettings에서 임시값을 검토한다.
 
 원격 추가 변경 확인: `LearningSettings.cs`의 새 설정 생성 기본 회전값은 15도/초지만, 현재 씬이 참조하는 `OutdoorArenaLearning.asset`에는 360도/초가 저장돼 있어 실행에는 360이 적용된다. 두 값을 같은 변경으로 해석하지 않는다. 엄폐 감지 범위도 실제 에셋 값은 10m이며, 개인 문서의 1~3m는 검토 후보로 둔다.
 
