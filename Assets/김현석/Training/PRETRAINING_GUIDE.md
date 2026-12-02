@@ -16,7 +16,7 @@ Unity는 실제 게임의 물리·피해·관측·보상 판정·경기 관리�
 | `Integration/OutdoorArenaLearningBridge.cs` | 조원 상태 → 관측, 정책 행동 → 이동 입력 |
 | `Training/Scripts/LearningSettings.cs` / `Data/OutdoorArenaLearning.asset` | 임시 수치와 부가 점수 설정 |
 | `Training/Scripts/DuelMetrics.cs` | 실제 피해·생존·교전·엄폐 집계와 임시 점수 계산 |
-| `Training/Scenes/OutdoorArenaLearning.unity` | OutdoorArena 원본을 보존한 담당자 소유 복사본 |
+| `Training/Scenes/OutdoorArenaLearning.unity` | OutdoorArenaSmall 기반 학습용 복사본 |
 | `Training/Python/reinforce_arena/trainer.py` | ReLU PPO 트레이너 플러그인 |
 | `Training/Python/reinforce_arena/preflight.py` | 실제 Unity 통신 검증, 가중치 불변 확인 |
 | `Training/Python/reinforce_arena/report.py` | JSONL 결과를 핵심·보조 지표로 집계 |
@@ -112,7 +112,7 @@ Unity에서 `Tools > Reinforcement > Create or Open Learning Scene`으로 학습
 
 Windows의 `Training/Python/Start-TrainingTest.cmd`는 `duel-ppo-smoke.yaml`의 4,096스텝 테스트를 실행한다. `.venv` 설치 후 학습 씬의 Python Policy를 활성화하고, 학습기가 연결을 기다릴 때 Unity Play를 누른다. 이 파일은 CUDA를 지정하므로 CUDA 환경이 필요하며, CPU 실행 시 `--torch-device=cpu`로 바꾼다. 테스트도 실제 가중치를 갱신하므로 학습 없는 preflight와 구분한다. Windows에서의 실제 실행은 아직 검증하지 않았다.
 
-학습 씬은 현재 맵을 고정한 스냅샷이다. 이후 조원 원본 씬의 배치를 바꾸더라도 자동 덮어쓰지 않는다. 새 맵을 학습에 반영할 때 맵 버전과 학습 씬을 함께 검토한다. Play 중 원자료를 보려면 기존 `Attach OutdoorArena Telemetry` 메뉴를 사용할 수 있다.
+학습 씬은 `OutdoorArenaSmall`의 지형과 스폰 배치를 사용한다. 실행 기록에는 맵 ID `outdoor-arena-small`과 스폰 배치 ID `outdoor-small-fixed-ab-01`이 남는다. 원본 씬의 배치 변경을 학습에 반영할 때는 맵 버전과 학습 씬을 함께 검토한다. Play 중 원자료를 보려면 기존 `Attach OutdoorArena Telemetry` 메뉴를 사용할 수 있다.
 
 학습 없는 실제 연결 검증(macOS; 프로젝트를 사용 중인 다른 Editor를 닫은 상태):
 

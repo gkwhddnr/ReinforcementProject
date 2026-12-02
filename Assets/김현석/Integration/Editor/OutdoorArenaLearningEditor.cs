@@ -11,36 +11,41 @@ namespace Reinforce.LearningIntegration.Editor
     {
         public const string ScenePath = "Assets/김현석/Training/Scenes/OutdoorArenaLearning.unity";
         public const string SettingsPath = "Assets/김현석/Training/Data/OutdoorArenaLearning.asset";
+        private const string SourceScenePath = "Assets/하종욱/Landscape/Scenes/OutdoorArenaSmall.unity";
 
         [MenuItem("Tools/Reinforcement/Create or Open Learning Scene")]
         public static void CreateOrOpen()
         {
             if (EditorApplication.isPlaying) throw new System.InvalidOperationException("Stop Play Mode before editing the learning scene.");
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (File.Exists(ScenePath))
+            {
+                EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+                return;
+            }
+            CreateFromSource();
+        }
+
+        private static void CreateFromSource()
+        {
             var settings = AssetDatabase.LoadAssetAtPath<LearningSettings>(SettingsPath);
             if (!settings)
             {
                 settings = ScriptableObject.CreateInstance<LearningSettings>();
                 AssetDatabase.CreateAsset(settings, SettingsPath);
             }
-            if (File.Exists(ScenePath))
-            {
-                EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-                return;
-            }
             if (!AssetDatabase.IsValidFolder("Assets/김현석/Training/Scenes"))
                 AssetDatabase.CreateFolder("Assets/김현석/Training", "Scenes");
-            var source = EditorSceneManager.OpenScene("Assets/하종욱/Landscape/Scenes/OutdoorArena.unity", OpenSceneMode.Single);
-            // Save an owned copy before adding learning components; the owner's source scene is preserved.
-            EditorSceneManager.SaveScene(source, ScenePath, true);
-            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var source = EditorSceneManager.OpenScene(SourceScenePath, OpenSceneMode.Single);
             var arena = Object.FindFirstObjectByType<ArenaSpawnManager>();
             if (!arena) throw new System.InvalidOperationException("The arena scene has no spawn manager.");
-            var session = arena.gameObject.AddComponent<OutdoorArenaLearningSession>();
+            var session = arena.GetComponent<OutdoorArenaLearningSession>();
+            if (!session) session = arena.gameObject.AddComponent<OutdoorArenaLearningSession>();
             session.Configure(arena, settings);
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene);
-            AssetDatabase.SaveAssets();
+            EnablePythonPolicy();
+            if (!EditorSceneManager.SaveScene(source, ScenePath, saveAsCopy: true))
+                throw new IOException($"Could not save the learning scene to {ScenePath}.");
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         }
 
         public static void OpenPythonEnvironment()

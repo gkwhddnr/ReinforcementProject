@@ -133,6 +133,9 @@ namespace Reinforce.Training.Tests
             Assert.AreEqual(1, (int)type.GetProperty("CompletedRounds").GetValue(session));
             string path = (string)type.GetProperty("RecordsPath").GetValue(session);
             Assert.AreEqual("offline-test", Directory.GetParent(Path.GetDirectoryName(path)).Name);
+            string manifest = File.ReadAllText(Path.Combine(Path.GetDirectoryName(path), "manifest.json"));
+            Assert.That(manifest, Does.Contain("\"mapId\": \"outdoor-arena-small\""));
+            Assert.That(manifest, Does.Contain("\"spawnLayoutId\": \"outdoor-small-fixed-ab-01\""));
             Assert.That(File.ReadAllText(path), Does.Contain("\"outcome\":\"Draw\""));
             type.GetMethod("StepSimulation").Invoke(session, null);
             Assert.AreEqual(2, (int)type.GetProperty("EpisodeId").GetValue(session));
