@@ -20,7 +20,7 @@ namespace Reinforce.LearningIntegration
         [SerializeField] private LearningSettings settings;
         [SerializeField] private bool usePythonPolicy;
         private Unity.InferenceEngine.ModelAsset evaluationModel;
-        [Header("Combat evaluation menu only (empty = DuelPPO-100401)")]
+        [Header("Combat evaluation: assign A. Empty B uses A.")]
         [SerializeField] private Unity.InferenceEngine.ModelAsset candidateA;
         [SerializeField] private Unity.InferenceEngine.ModelAsset opponentB;
         private bool combatRewards;
@@ -76,14 +76,12 @@ namespace Reinforce.LearningIntegration
             if (UnityEditor.SessionState.GetBool("Arena.EvaluateCombat", false))
             {
                 UnityEditor.SessionState.EraseBool("Arena.EvaluateCombat");
-                var baseline = UnityEditor.AssetDatabase.LoadAssetAtPath<Unity.InferenceEngine.ModelAsset>(
-                    "Assets/김현석/Training/Data/DuelPPO-100401.onnx");
-                evaluationModel = candidateA ? candidateA : baseline;
-                if (!opponentB) opponentB = baseline;
+                evaluationModel = candidateA;
+                if (!opponentB) opponentB = candidateA;
                 if (!evaluationModel || !opponentB || !combatRewards)
                 {
                     enabled = false;
-                    throw new InvalidOperationException("Combat evaluation requires the Combat scene and DuelPPO-100401.onnx.");
+                    throw new InvalidOperationException("Assign Candidate A in the Combat scene before evaluation.");
                 }
                 trainingRunId = "combat-eval-" + new string(evaluationModel.name.Select(c =>
                     char.IsLetterOrDigit(c) || c == '-' ? c : '_').ToArray());
