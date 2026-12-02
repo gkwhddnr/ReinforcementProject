@@ -9,6 +9,22 @@ namespace Reinforce.Training
         public int actorId, shots, actualHits, engagements, coverEngagements;
         public float damageDealt, damageReceived, survivalSeconds, firstEngagementSeconds = -1f;
         public float bonus;
+        public float firstDamageReward;
+        public int fireRequests;
+        public double targetSeconds, longestTargetSeconds, fireHeldSeconds, fireWithTargetSeconds;
+        private double tracking;
+        private bool firing;
+
+        public void ObserveInput(bool target, bool fire, double dt)
+        {
+            tracking = target ? tracking + dt : 0;
+            longestTargetSeconds = Math.Max(longestTargetSeconds, tracking);
+            if (target) targetSeconds += dt;
+            if (fire && !firing) fireRequests++;
+            if (fire) fireHeldSeconds += dt;
+            if (fire && target) fireWithTargetSeconds += dt;
+            firing = fire;
+        }
         public bool aliveAtEnd;
     }
 
@@ -86,16 +102,17 @@ namespace Reinforce.Training
             }
         }
 
-        public float CalculateBonus(int player, float ownMaxHealth, float opponentMaxHealth, LearningSettings settings)
+        public float CalculateBonus(int player, float ownMaxHealth, float opponentMaxHealth, LearningSettings settings, bool combat = false)
         {
             if (!(ownMaxHealth > 0f) || !(opponentMaxHealth > 0f)) throw new ArgumentOutOfRangeException(nameof(ownMaxHealth));
             var p = Players[player];
             p.bonus = !settings.enableBonuses ? 0f :
                 settings.damageDealtWeight * Mathf.Clamp01(p.damageDealt / opponentMaxHealth) +
                 settings.damageReceivedWeight * Mathf.Clamp01(p.damageReceived / ownMaxHealth) +
+                (combat ? (p.damageDealt > 0 ? 0f : -0.10f) :
                 settings.survivalWeight * Mathf.Clamp01(p.survivalSeconds / DuelEpisode.TimeLimitSeconds) +
                 (p.engagements == 0 ? settings.noEngagementPenalty : settings.firstEngagementWeight *
-                    Mathf.Clamp01(1f - p.firstEngagementSeconds / DuelEpisode.TimeLimitSeconds));
+                    Mathf.Clamp01(1f - p.firstEngagementSeconds / DuelEpisode.TimeLimitSeconds)));
             return p.bonus;
         }
 

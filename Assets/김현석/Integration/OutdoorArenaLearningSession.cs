@@ -19,6 +19,15 @@ namespace Reinforce.LearningIntegration
         [SerializeField] private ArenaSpawnManager arena;
         [SerializeField] private LearningSettings settings;
         [SerializeField] private bool usePythonPolicy;
+        private Unity.InferenceEngine.ModelAsset evaluationModel;
+        [Header("Combat evaluation menu only (empty = DuelPPO-100401)")]
+        [SerializeField] private Unity.InferenceEngine.ModelAsset candidateA;
+        [SerializeField] private Unity.InferenceEngine.ModelAsset opponentB;
+        private bool combatRewards;
+        private int noShotRounds;
+        private int successes, wins, losses;
+        private string evaluationStatus;
+        private bool previousBackground;
         [Tooltip("For manual Editor runs, enter the trainer --run-id to match its checkpoints.")]
         [SerializeField] private string trainingRunId;
         private enum ArchiveStage { Off, Baseline, Combat, Search, Final }
@@ -62,6 +71,30 @@ namespace Reinforce.LearningIntegration
             if (!enabled)
                 return;
 
+            combatRewards = gameObject.scene.name == "OutdoorArenaLearning_Combat";
+#if UNITY_EDITOR
+            if (UnityEditor.SessionState.GetBool("Arena.EvaluateCombat", false))
+            {
+                UnityEditor.SessionState.EraseBool("Arena.EvaluateCombat");
+                var baseline = UnityEditor.AssetDatabase.LoadAssetAtPath<Unity.InferenceEngine.ModelAsset>(
+                    "Assets/김현석/Training/Data/DuelPPO-100401.onnx");
+                evaluationModel = candidateA ? candidateA : baseline;
+                if (!opponentB) opponentB = baseline;
+                if (!evaluationModel || !opponentB || !combatRewards)
+                {
+                    enabled = false;
+                    throw new InvalidOperationException("Combat evaluation requires the Combat scene and DuelPPO-100401.onnx.");
+                }
+                trainingRunId = "combat-eval-" + new string(evaluationModel.name.Select(c =>
+                    char.IsLetterOrDigit(c) || c == '-' ? c : '_').ToArray());
+                previousBackground = Application.runInBackground;
+                Application.runInBackground = true;
+                archiveStage = ArchiveStage.Combat;
+                automaticSimulation = startOfflineInEditor = true;
+                evaluationStatus = "Evaluating A | 0/10";
+            }
+#endif
+
             if (Application.isEditor && !startOfflineInEditor && !usePythonPolicy && !HasArgument("--arena-python"))
             {
                 enabled = false;
@@ -79,7 +112,7 @@ namespace Reinforce.LearningIntegration
             yield return null;
             try
             {
-                bool pythonRequested = usePythonPolicy || HasArgument("--arena-python");
+                bool pythonRequested = !evaluationModel && (usePythonPolicy || HasArgument("--arena-python"));
                 if (pythonRequested && !Academy.Instance.IsCommunicatorOn)
                     throw new InvalidOperationException("Python policy requires a connected trainer. Check the trainer and SSH tunnel, then restart Play Mode.");
                 previousAutomaticStepping = Academy.Instance.AutomaticSteppingEnabled;
@@ -93,6 +126,11 @@ namespace Reinforce.LearningIntegration
                     behavior.TeamId = i;
                     behavior.BehaviorType = pythonRequested
                         ? BehaviorType.Default : BehaviorType.HeuristicOnly;
+                    if (evaluationModel)
+                    {
+                        behavior.Model = i == 0 ? evaluationModel : opponentB;
+                        behavior.BehaviorType = BehaviorType.InferenceOnly;
+                    }
                     behavior.BrainParameters.VectorObservationSize = Reinforce.Decision.ObservationFrame.Size;
                     behavior.BrainParameters.NumStackedVectorObservations = 1;
                     behavior.BrainParameters.ActionSpec = ActionSpec.MakeDiscrete(5, 3, 2, 3);
@@ -112,6 +150,7 @@ namespace Reinforce.LearningIntegration
                 Academy.Instance.OnEnvironmentReset += HandleEnvironmentReset;
                 BeginRound();
                 IsReady = true;
+                if (evaluationModel) Time.timeScale = 20;
             }
             catch (Exception e) { Fail(e); }
         }
@@ -164,8 +203,17 @@ namespace Reinforce.LearningIntegration
                 combatants[1 - first].StepLearningCombat(EpisodeId, tick, time);
                 elapsed = time;
                 for (int i = 0; i < 2; i++)
+                {
                     if (firstRecognitionSeconds[i] < 0 && combatants[i].HasTarget)
                         firstRecognitionSeconds[i] = time;
+                    var player = metrics.Players[i];
+                    player.ObserveInput(combatants[i].HasTarget, bridges[i].LastAction.Fire, Time.fixedDeltaTime);
+                    if (combatRewards && settings.enableBonuses && player.damageDealt > 0 && player.firstDamageReward == 0)
+                    {
+                        player.firstDamageReward = 0.20f;
+                        agents[i].AddReward(player.firstDamageReward);
+                    }
+                }
                 tick++;
                 bool a = combatants[0].Actor.Alive, b = combatants[1].Actor.Alive;
                 metrics.ObserveLife((float)elapsed, a, b);
@@ -180,7 +228,7 @@ namespace Reinforce.LearningIntegration
                 if (!a || !b || elapsed + 0.00001d >= DuelEpisode.TimeLimitSeconds)
                     for (int i = 0; i < 2; i++)
                         match.QueueTerminalBonus(EpisodeId, i, "round-bonus", metrics.CalculateBonus(i,
-                            combatants[i].Actor.MaxHealth, combatants[1 - i].Actor.MaxHealth, settings));
+                            combatants[i].Actor.MaxHealth, combatants[1 - i].Actor.MaxHealth, settings, combatRewards));
                 match.CompleteSimulationStep(Time.fixedDeltaTime);
             }
             catch (Exception e) { Fail(e); }
@@ -234,10 +282,42 @@ namespace Reinforce.LearningIntegration
                 episodeSeed = EpisodeSeed(result.EpisodeId), starts = starts,
                 firstRecognitionSeconds = firstRecognitionSeconds,
                 schema = LearningSettings.Schema, outcome = result.Outcome.ToString(),
-                seconds = result.ElapsedSeconds, firstReward = result.FirstReward, secondReward = result.SecondReward,
+                seconds = result.ElapsedSeconds,
+                firstReward = result.FirstReward + metrics.Players[0].firstDamageReward,
+                secondReward = result.SecondReward + metrics.Players[1].firstDamageReward,
                 players = metrics.Players, shots = shots.Shots.ToArray()
             };
             File.AppendAllText(recordsPath, JsonUtility.ToJson(record) + "\n");
+            if (!evaluationModel || result.Outcome == DuelOutcome.Aborted) return;
+            var player = metrics.Players[0];
+            if (player.shots == 0) noShotRounds++;
+            if (player.shots > 0 && player.damageDealt > 0) successes++;
+            if (result.Outcome == DuelOutcome.FirstWins) wins++;
+            if (result.Outcome == DuelOutcome.SecondWins) losses++;
+            evaluationStatus = $"A | {CompletedRounds}/10 | Shot + damage {successes} | No shot {noShotRounds} | W {wins} L {losses} D {CompletedRounds - wins - losses}";
+            if (CompletedRounds == 10)
+            {
+                IsReady = false;
+                Time.timeScale = 1;
+                evaluationStatus += successes >= 8 ? " | PASS" : " | FAIL";
+                File.WriteAllText(Path.Combine(Path.GetDirectoryName(recordsPath), "evaluation.txt"), evaluationStatus);
+                Debug.Log(evaluationStatus + "\n" + recordsPath);
+            }
+        }
+
+        private void OnGUI()
+        {
+            if (!evaluationModel) return;
+            GUILayout.BeginArea(new Rect(10, Screen.height - 110, Screen.width - 20, 105), GUI.skin.box);
+            GUILayout.Label($"A {evaluationModel.name}   B {opponentB.name}");
+            GUILayout.Label(string.IsNullOrEmpty(Failure) ? evaluationStatus : Failure);
+            if (IsReady && GUILayout.Button(Time.timeScale > 1 ? "Watch at 1x" : "Evaluate at 20x", GUILayout.Width(150)))
+                Time.timeScale = Time.timeScale > 1 ? 1 : 20;
+#if UNITY_EDITOR
+            if (CompletedRounds == 10 && GUILayout.Button("Open results", GUILayout.Width(150)))
+                UnityEditor.EditorUtility.RevealInFinder(recordsPath);
+#endif
+            GUILayout.EndArea();
         }
 
         private void WriteManifest()
@@ -255,13 +335,13 @@ namespace Reinforce.LearningIntegration
             if (string.IsNullOrWhiteSpace(runId) || runId == "." || runId == ".." || runId.Any(c => !char.IsLetterOrDigit(c) && c != '-' && c != '_' && c != '.'))
                 throw new ArgumentException("Run ID may contain only letters, digits, dots, hyphens and underscores.");
             sessionId = Guid.NewGuid().ToString("N");
-            string root = Path.Combine(Application.persistentDataPath, "LearningRuns");
-            if (archiveStage != ArchiveStage.Off)
-            {
-                if (!Application.isEditor)
-                    throw new InvalidOperationException("Presentation archives require the Editor.");
-                root = Path.GetFullPath("PresentationArchives");
-            }
+            string root = Application.isEditor
+                ? Path.Combine(Application.dataPath, "김현석", "PresentationArchives")
+                : Path.Combine(Application.persistentDataPath, "LearningRuns");
+            if (archiveStage != ArchiveStage.Off && !Application.isEditor)
+                throw new InvalidOperationException("Presentation archives require the Editor.");
+            if (Application.isEditor && archiveStage == ArchiveStage.Off)
+                root = Path.Combine(root, "LearningRuns");
             root = Argument("--arena-results", root);
             if (archiveStage != ArchiveStage.Off)
                 root = Path.Combine(root, $"{(int)archiveStage:00}_{archiveStage.ToString().ToLowerInvariant()}");
@@ -273,6 +353,12 @@ namespace Reinforce.LearningIntegration
             {
                 runId = runId, sessionId = sessionId, schema = LearningSettings.Schema, seed = seed,
                 stage = archiveStage.ToString(), scene = gameObject.scene.path,
+                evaluationModel = evaluationModel ? evaluationModel.name : null,
+                rewardMode = combatRewards ? "combat-first-damage" : "standard",
+#if UNITY_EDITOR
+                modelA = evaluationModel ? UnityEditor.AssetDatabase.GetAssetPath(evaluationModel) : null,
+                modelB = evaluationModel ? UnityEditor.AssetDatabase.GetAssetPath(opponentB) : null,
+#endif
                 unity = Application.unityVersion, mapId = environment.MapId, mapVersion = environment.MapVersion,
                 spawnLayoutId = environment.SpawnLayoutId, settingsJson = JsonUtility.ToJson(settings),
                 movementJson = JsonUtility.ToJson(combatants[0].Movement.Settings),
@@ -292,6 +378,11 @@ namespace Reinforce.LearningIntegration
 
         private void OnDisable()
         {
+            if (evaluationModel)
+            {
+                Time.timeScale = 1;
+                Application.runInBackground = previousBackground;
+            }
             IsReady = false;
             if (match)
             {
@@ -317,7 +408,7 @@ namespace Reinforce.LearningIntegration
         {
             public string runId, sessionId, schema, unity, mapId, spawnLayoutId, settingsJson, movementJson, shootingJson, codeRevision;
             public int seed, mapVersion;
-            public string stage, scene;
+            public string stage, scene, evaluationModel, modelA, modelB, rewardMode;
         }
         private static void SaveEnvironment(string directory)
         {
@@ -328,7 +419,10 @@ namespace Reinforce.LearningIntegration
                 foreach (string file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
                 {
                     string entry = file.Replace('\\', '/');
-                    if (entry.Contains("/.venv/") || entry.Contains("/__pycache__/")) continue;
+                    if (entry.StartsWith("Assets/김현석/PresentationArchives/", StringComparison.OrdinalIgnoreCase) ||
+                        entry == "Assets/김현석/PresentationArchives.meta" ||
+                        entry.Contains("/.venv/") || entry.Contains("/__pycache__/") ||
+                        entry.EndsWith("/environment.zip") || entry.EndsWith("/environment.zip.partial")) continue;
                     System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(zip, file, entry);
                 }
             }

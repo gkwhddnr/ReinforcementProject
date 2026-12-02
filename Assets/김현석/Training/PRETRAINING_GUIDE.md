@@ -49,7 +49,7 @@ Unity는 실제 게임의 물리·피해·관측·보상 판정·경기 관리�
 - 한쪽 탈락은 승패, 같은 스텝의 양쪽 탈락 또는 시뮬레이션 300초 종료는 무승부다. Python의 환경 reset이나 연결 중단은 Aborted로 구분한다.
 - 승자는 종료 시점까지, 패자는 탈락 시점까지 생존시간을 기록한다. 승자를 임의로 300초 생존한 것으로 기록하지 않는다.
 - 지형 시드는 없지만 정책·사격 난수는 남아 있다. 기본 실행 시드 42와 경기별 파생 사격 시드를 기록한다.
-- 기본 결과 경로는 `Application.persistentDataPath/LearningRuns/<run>/<session>/`이다. `--arena-results=<절대경로>`로 변경할 수 있다.
+- Unity Editor는 `Assets/김현석/PresentationArchives/<단계 또는 LearningRuns>/<run>/<session>/`에 기록한다. 빌드는 `Application.persistentDataPath/LearningRuns/<run>/<session>/`를 사용한다. `--arena-results=<절대경로>`로 변경할 수 있다. 서버의 새 학습에도 같은 구조를 사용하려면 `--results-dir="Assets/김현석/PresentationArchives/Trainer"`를 지정한다.
 - manifest.json에 맵·설정·스키마·시드·코드 버전을, rounds.jsonl에 승패·실제 점수·생존·교전·사격 사건을 기록한다. Aborted는 평가 분모에서 제외한다.
 - ArenaSpawnManager의 R키, 전투원의 T/R키·자동 전투 갱신은 학습 제어 중 비활성이다. 원래 데모 모드는 유지한다.
 
