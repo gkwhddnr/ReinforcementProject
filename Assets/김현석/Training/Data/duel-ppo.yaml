@@ -21,7 +21,7 @@ behaviors:
     max_steps: 1000000
     time_horizon: 512
     summary_freq: 10000
-    checkpoint_interval: 100000
+    checkpoint_interval: 5000
     keep_checkpoints: 10
     self_play:
       window: 10

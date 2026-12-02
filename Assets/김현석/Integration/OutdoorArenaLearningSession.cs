@@ -21,6 +21,11 @@ namespace Reinforce.LearningIntegration
         [SerializeField] private bool usePythonPolicy;
         [Tooltip("For manual Editor runs, enter the trainer --run-id to match its checkpoints.")]
         [SerializeField] private string trainingRunId;
+        private enum ArchiveStage { Off, Baseline, Combat, Search, Final }
+        [Tooltip("Editor only. Off uses the stage of named presentation scenes. Save before Play.")]
+        [SerializeField] private ArchiveStage archiveStage;
+        private readonly Pose[] starts = new Pose[2];
+        private readonly double[] firstRecognitionSeconds = new double[2];
         [SerializeField] private bool automaticSimulation = true;
         [SerializeField] private bool startOfflineInEditor = true;
         private readonly CombatTelemetryBuffer shots = new CombatTelemetryBuffer();
@@ -158,6 +163,9 @@ namespace Reinforce.LearningIntegration
                 combatants[first].StepLearningCombat(EpisodeId, tick, time);
                 combatants[1 - first].StepLearningCombat(EpisodeId, tick, time);
                 elapsed = time;
+                for (int i = 0; i < 2; i++)
+                    if (firstRecognitionSeconds[i] < 0 && combatants[i].HasTarget)
+                        firstRecognitionSeconds[i] = time;
                 tick++;
                 bool a = combatants[0].Actor.Alive, b = combatants[1].Actor.Alive;
                 metrics.ObserveLife((float)elapsed, a, b);
@@ -184,6 +192,12 @@ namespace Reinforce.LearningIntegration
             if (!arena.PrepareLearningEpisode(id, EpisodeSeed(id)))
                 throw new InvalidOperationException("Fixed respawn failed; no new round was started.");
             elapsed = nextCoverSample = 0d;
+            for (int i = 0; i < 2; i++)
+            {
+                var body = combatants[i].transform;
+                starts[i] = new Pose(body.position, body.rotation);
+                firstRecognitionSeconds[i] = -1;
+            }
             tick = 0;
             shots.BeginEpisode(id);
             metrics.Begin(id, combatants[0].Actor.ActorId, combatants[1].Actor.ActorId);
@@ -217,6 +231,8 @@ namespace Reinforce.LearningIntegration
             var record = new RoundRecord
             {
                 runId = runId, sessionId = sessionId, episodeId = result.EpisodeId,
+                episodeSeed = EpisodeSeed(result.EpisodeId), starts = starts,
+                firstRecognitionSeconds = firstRecognitionSeconds,
                 schema = LearningSettings.Schema, outcome = result.Outcome.ToString(),
                 seconds = result.ElapsedSeconds, firstReward = result.FirstReward, secondReward = result.SecondReward,
                 players = metrics.Players, shots = shots.Shots.ToArray()
@@ -226,17 +242,37 @@ namespace Reinforce.LearningIntegration
 
         private void WriteManifest()
         {
+            if (Application.isEditor && archiveStage == ArchiveStage.Off)
+                archiveStage = gameObject.scene.name switch
+                {
+                    "OutdoorArenaLearning_Combat" => ArchiveStage.Combat,
+                    "OutdoorArenaLearning_Search" => ArchiveStage.Search,
+                    "OutdoorArenaLearning_Final" => ArchiveStage.Final,
+                    _ => ArchiveStage.Off
+                };
             runId = Argument("--arena-run-id", string.IsNullOrEmpty(trainingRunId)
                 ? "review-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") : trainingRunId);
             if (string.IsNullOrWhiteSpace(runId) || runId == "." || runId == ".." || runId.Any(c => !char.IsLetterOrDigit(c) && c != '-' && c != '_' && c != '.'))
                 throw new ArgumentException("Run ID may contain only letters, digits, dots, hyphens and underscores.");
             sessionId = Guid.NewGuid().ToString("N");
-            string directory = Path.Combine(Argument("--arena-results", Path.Combine(Application.persistentDataPath, "LearningRuns")), runId, sessionId);
+            string root = Path.Combine(Application.persistentDataPath, "LearningRuns");
+            if (archiveStage != ArchiveStage.Off)
+            {
+                if (!Application.isEditor)
+                    throw new InvalidOperationException("Presentation archives require the Editor.");
+                root = Path.GetFullPath("PresentationArchives");
+            }
+            root = Argument("--arena-results", root);
+            if (archiveStage != ArchiveStage.Off)
+                root = Path.Combine(root, $"{(int)archiveStage:00}_{archiveStage.ToString().ToLowerInvariant()}");
+            string directory = Path.Combine(root, runId, sessionId);
             Directory.CreateDirectory(directory);
+            if (archiveStage != ArchiveStage.Off) SaveEnvironment(directory);
             recordsPath = Path.Combine(directory, "rounds.jsonl");
             File.WriteAllText(Path.Combine(directory, "manifest.json"), JsonUtility.ToJson(new RunManifest
             {
                 runId = runId, sessionId = sessionId, schema = LearningSettings.Schema, seed = seed,
+                stage = archiveStage.ToString(), scene = gameObject.scene.path,
                 unity = Application.unityVersion, mapId = environment.MapId, mapVersion = environment.MapVersion,
                 spawnLayoutId = environment.SpawnLayoutId, settingsJson = JsonUtility.ToJson(settings),
                 movementJson = JsonUtility.ToJson(combatants[0].Movement.Settings),
@@ -281,11 +317,31 @@ namespace Reinforce.LearningIntegration
         {
             public string runId, sessionId, schema, unity, mapId, spawnLayoutId, settingsJson, movementJson, shootingJson, codeRevision;
             public int seed, mapVersion;
+            public string stage, scene;
         }
+        private static void SaveEnvironment(string directory)
+        {
+            string path = Path.Combine(directory, "environment.zip");
+            using (var zip = System.IO.Compression.ZipFile.Open(path + ".partial", System.IO.Compression.ZipArchiveMode.Create))
+            {
+                foreach (string folder in new[] { "Assets", "Packages", "ProjectSettings" })
+                foreach (string file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+                {
+                    string entry = file.Replace('\\', '/');
+                    if (entry.Contains("/.venv/") || entry.Contains("/__pycache__/")) continue;
+                    System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(zip, file, entry);
+                }
+            }
+            File.Move(path + ".partial", path);
+        }
+
         [Serializable] private sealed class RoundRecord
         {
             public string runId, sessionId, schema, outcome;
             public int episodeId;
+            public int episodeSeed;
+            public Pose[] starts;
+            public double[] firstRecognitionSeconds;
             public float seconds, firstReward, secondReward;
             public PlayerRoundMetrics[] players;
             public ShotSample[] shots;
