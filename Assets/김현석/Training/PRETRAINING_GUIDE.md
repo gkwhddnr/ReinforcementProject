@@ -57,7 +57,7 @@ Unity는 실제 게임의 물리·피해·관측·보상 판정·경기 관리�
 
 | 설정 | 시작값 | 조정·확정할 기준 |
 | --- | --- | --- |
-| 회전 각속도 | 360도/초 | 90도 회전에 0.25초. 반복 좌우 진동·과도한 표적 이탈 여부를 리플레이로 확인 |
+| 회전 각속도 | 90도/초 | 시뮬레이션 시간 기준 90도 회전에 1초 |
 | 결정 주기 | Academy 5스텝 | fixedDeltaTime=0.02일 때 새 결정 간격 0.1초. 2/5/10스텝을 같은 예산·상대로 비교 |
 | 반응 지연 | 0.2초 | 사용자가 확정. 새 표적 식별 후 첫 발사 대기, 매 발사 추가 지연이 아님 |
 | 엄폐 거리 범위 | 10m | 실제 아레나 엄폐 간격과 관측 포화 비율로 검토 |
@@ -108,7 +108,7 @@ Python 패키지는 Unity 패키지의 원본 커밋 `82ce4998f18bbe05eb3de834ca
 
 Unity에서 `Tools > Reinforcement > Create or Open Learning Scene`으로 학습 씬을 연다. 현재 저장된 씬은 `usePythonPolicy=1`이므로 Python 연결을 사용하는 모드다. 수동 동작 확인은 Play 전에 Session의 Use Python Policy를 해제한다. Python 모드에서 트레이너 연결에 실패하면 경기를 시작하지 않는다. 서버의 Jupyter로 학습할 때는 PC의 SSH 터널을 열고, 서버에 `Listening on port 5004`가 표시되면 Play를 누른다. Play 전에 Session의 **Training Run Id**에 서버의 `--run-id` 값을 입력하면 양쪽 기록을 대조할 수 있다. Unity 명령줄의 `--arena-run-id`가 Inspector 값보다 우선하며, 둘 다 생략하면 기존처럼 시각 기반 ID를 사용한다. Inspector의 LearningSettings에서 임시값을 검토한다.
 
-원격 추가 변경 확인: `LearningSettings.cs`의 새 설정 생성 기본 회전값은 15도/초지만, 현재 씬이 참조하는 `OutdoorArenaLearning.asset`에는 360도/초가 저장돼 있어 실행에는 360이 적용된다. 두 값을 같은 변경으로 해석하지 않는다. 엄폐 감지 범위도 실제 에셋 값은 10m이며, 개인 문서의 1~3m는 검토 후보로 둔다.
+학습 씬은 OutdoorArenaLearning.asset의 회전 속도인 초당 90도를 사용한다. 새 LearningSettings 에셋을 만들 때의 기본값은 초당 15도다. 엄폐 감지 범위는 10m다.
 
 Windows의 `Training/Python/Start-TrainingTest.cmd`는 `duel-ppo-smoke.yaml`의 4,096스텝 테스트를 실행한다. `.venv` 설치 후 학습 씬의 Python Policy를 활성화하고, 학습기가 연결을 기다릴 때 Unity Play를 누른다. 이 파일은 CUDA를 지정하므로 CUDA 환경이 필요하며, CPU 실행 시 `--torch-device=cpu`로 바꾼다. 테스트도 실제 가중치를 갱신하므로 학습 없는 preflight와 구분한다. Windows에서의 실제 실행은 아직 검증하지 않았다.
 

@@ -14,11 +14,16 @@ namespace Reinforce.LearningIntegration.Editor
         private const string SourceScenePath = "Assets/하종욱/Landscape/Scenes/OutdoorArenaSmall.unity";
 
         [MenuItem("Tools/Reinforcement/Evaluate Combat A vs B (10 rounds)")]
-        public static void EvaluateCombat()
+        public static void EvaluateCombat() => Evaluate("Combat");
+
+        [MenuItem("Tools/Reinforcement/Evaluate Search A vs B (20 rounds)")]
+        public static void EvaluateSearch() => Evaluate("Search");
+
+        private static void Evaluate(string stage)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode ||
                 !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            EditorSceneManager.OpenScene(ScenePath.Replace(".unity", "_Combat.unity"));
+            EditorSceneManager.OpenScene(ScenePath.Replace(".unity", "_" + stage + ".unity"));
             SessionState.SetBool("Arena.EvaluateCombat", true);
             EditorApplication.EnterPlaymode();
         }

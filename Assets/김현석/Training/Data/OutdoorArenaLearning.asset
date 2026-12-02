@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: OutdoorArenaLearning
   m_EditorClassIdentifier: Reinforce.Training::Reinforce.Training.LearningSettings
   decisionPeriod: 5
-  turnDegreesPerSecond: 360
+  turnDegreesPerSecond: 90
   runSeed: 42
   reactionDelay: 0.2
   coverSensorRange: 10

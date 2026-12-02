@@ -11491,7 +11491,9 @@ MonoBehaviour:
   arena: {fileID: 556575498}
   settings: {fileID: 11400000, guid: f61b5bb7a46f84369845be41821db9f7, type: 2}
   usePythonPolicy: 1
-  trainingRunId: 
+  candidateA: {fileID: 5022602860645237092, guid: b92d0a6e4a6a68e499ab8c5ee378878a, type: 3}
+  opponentB: {fileID: 5022602860645237092, guid: b92d0a6e4a6a68e499ab8c5ee378878a, type: 3}
+  trainingRunId: arena-near-001
   archiveStage: 0
   automaticSimulation: 1
   startOfflineInEditor: 1

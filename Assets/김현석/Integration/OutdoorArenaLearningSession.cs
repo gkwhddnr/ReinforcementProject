@@ -20,10 +20,42 @@ namespace Reinforce.LearningIntegration
         [SerializeField] private LearningSettings settings;
         [SerializeField] private bool usePythonPolicy;
         private Unity.InferenceEngine.ModelAsset evaluationModel;
-        [Header("Combat evaluation: assign A. Empty B uses A.")]
+        [Header("Evaluation: assign A. Empty B uses A.")]
         [SerializeField] private Unity.InferenceEngine.ModelAsset candidateA;
         [SerializeField] private Unity.InferenceEngine.ModelAsset opponentB;
         private bool combatRewards;
+        private bool search;
+        [SerializeField, HideInInspector] private Transform searchA, searchB;
+        // Pairs 0–5 are introductory, 6–15 varied, 16–25 held out.
+        [SerializeField, HideInInspector] private Vector3[] searchPositions;
+        private int layout = -1, noEngagementRounds;
+        private bool swapped;
+        [Range(1, 3), Tooltip("Search training only. Set the last tier here when resuming.")]
+        [SerializeField] private int startingSearchTier = 1;
+        private SearchProgress progress;
+        private readonly Vector3[] previousPositions = new Vector3[2];
+        private readonly double[] travelMeters = new double[2];
+        private float minimumSeparationMeters;
+
+        private sealed class SearchProgress
+        {
+            public int Tier, Rounds, Found, Fired;
+            private readonly bool[] found = new bool[10], fired = new bool[10];
+            public SearchProgress(int tier) => Tier = tier;
+            public bool CanAdvance => Tier < 3 && Rounds >= 10 && Found >= 7 && Fired >= 5;
+
+            public void Record(bool recognized, bool shot)
+            {
+                int slot = Rounds++ % 10;
+                if (found[slot]) Found--;
+                if (fired[slot]) Fired--;
+                found[slot] = recognized;
+                fired[slot] = shot;
+                if (recognized) Found++;
+                if (shot) Fired++;
+            }
+        }
+        private int EvaluationRounds => search ? 20 : 10;
         private int noShotRounds;
         private int successes, wins, losses;
         private string evaluationStatus;
@@ -72,24 +104,25 @@ namespace Reinforce.LearningIntegration
                 return;
 
             combatRewards = gameObject.scene.name == "OutdoorArenaLearning_Combat";
+            search = gameObject.scene.name == "OutdoorArenaLearning_Search";
 #if UNITY_EDITOR
             if (UnityEditor.SessionState.GetBool("Arena.EvaluateCombat", false))
             {
                 UnityEditor.SessionState.EraseBool("Arena.EvaluateCombat");
                 evaluationModel = candidateA;
                 if (!opponentB) opponentB = candidateA;
-                if (!evaluationModel || !opponentB || !combatRewards)
+                if (!evaluationModel || !opponentB || !(combatRewards || search))
                 {
                     enabled = false;
-                    throw new InvalidOperationException("Assign Candidate A in the Combat scene before evaluation.");
+                    throw new InvalidOperationException("Assign Candidate A in the evaluation scene.");
                 }
-                trainingRunId = "combat-eval-" + new string(evaluationModel.name.Select(c =>
+                trainingRunId = (search ? "search-eval-" : "combat-eval-") + new string(evaluationModel.name.Select(c =>
                     char.IsLetterOrDigit(c) || c == '-' ? c : '_').ToArray());
                 previousBackground = Application.runInBackground;
                 Application.runInBackground = true;
-                archiveStage = ArchiveStage.Combat;
+                archiveStage = search ? ArchiveStage.Search : ArchiveStage.Combat;
                 automaticSimulation = startOfflineInEditor = true;
-                evaluationStatus = "Evaluating A | 0/10";
+                evaluationStatus = $"Evaluating A | 0/{EvaluationRounds}";
             }
 #endif
 
@@ -200,13 +233,29 @@ namespace Reinforce.LearningIntegration
                 combatants[first].StepLearningCombat(EpisodeId, tick, time);
                 combatants[1 - first].StepLearningCombat(EpisodeId, tick, time);
                 elapsed = time;
+                if (search)
+                {
+                    for (int i = 0; i < 2; i++)
+                    {
+                        Vector3 position = combatants[i].transform.position;
+                        travelMeters[i] += HorizontalDistance(position, previousPositions[i]);
+                        previousPositions[i] = position;
+                    }
+                    minimumSeparationMeters = Mathf.Min(minimumSeparationMeters,
+                        HorizontalDistance(previousPositions[0], previousPositions[1]));
+                }
                 for (int i = 0; i < 2; i++)
                 {
                     if (firstRecognitionSeconds[i] < 0 && combatants[i].HasTarget)
                         firstRecognitionSeconds[i] = time;
                     var player = metrics.Players[i];
                     player.ObserveInput(combatants[i].HasTarget, bridges[i].LastAction.Fire, Time.fixedDeltaTime);
-                    if (combatRewards && settings.enableBonuses && player.damageDealt > 0 && player.firstDamageReward == 0)
+                    if (search && settings.enableBonuses && combatants[i].HasTarget && player.recognitionReward == 0)
+                    {
+                        player.recognitionReward = 0.05f;
+                        agents[i].AddReward(player.recognitionReward);
+                    }
+                    if ((combatRewards || search) && settings.enableBonuses && player.damageDealt > 0 && player.firstDamageReward == 0)
                     {
                         player.firstDamageReward = 0.20f;
                         agents[i].AddReward(player.firstDamageReward);
@@ -226,7 +275,7 @@ namespace Reinforce.LearningIntegration
                 if (!a || !b || elapsed + 0.00001d >= DuelEpisode.TimeLimitSeconds)
                     for (int i = 0; i < 2; i++)
                         match.QueueTerminalBonus(EpisodeId, i, "round-bonus", metrics.CalculateBonus(i,
-                            combatants[i].Actor.MaxHealth, combatants[1 - i].Actor.MaxHealth, settings, combatRewards));
+                            combatants[i].Actor.MaxHealth, combatants[1 - i].Actor.MaxHealth, settings, combatRewards, search));
                 match.CompleteSimulationStep(Time.fixedDeltaTime);
             }
             catch (Exception e) { Fail(e); }
@@ -235,6 +284,7 @@ namespace Reinforce.LearningIntegration
         private void BeginRound()
         {
             int id = match.EpisodeId + 1;
+            if (search) SetSearchLayout();
             if (!arena.PrepareLearningEpisode(id, EpisodeSeed(id)))
                 throw new InvalidOperationException("Fixed respawn failed; no new round was started.");
             elapsed = nextCoverSample = 0d;
@@ -242,15 +292,60 @@ namespace Reinforce.LearningIntegration
             {
                 var body = combatants[i].transform;
                 starts[i] = new Pose(body.position, body.rotation);
+                previousPositions[i] = body.position;
+                travelMeters[i] = 0;
                 firstRecognitionSeconds[i] = -1;
             }
             tick = 0;
+            minimumSeparationMeters = HorizontalDistance(previousPositions[0], previousPositions[1]);
             shots.BeginEpisode(id);
             metrics.Begin(id, combatants[0].Actor.ActorId, combatants[1].Actor.ActorId);
             if (!match.StartMatch()) throw new InvalidOperationException("Learning participants could not start.");
         }
 
-        private int EpisodeSeed(int id) => unchecked(seed + id * 7919);
+        private static float HorizontalDistance(Vector3 a, Vector3 b)
+            => new Vector2(a.x - b.x, a.z - b.z).magnitude;
+
+        private void SetSearchLayout()
+        {
+            if (!searchA || !searchB || searchPositions?.Length != 52)
+                throw new InvalidOperationException("Search requires 26 validated spawn pairs.");
+            int round = CompletedRounds;
+            if (evaluationModel)
+            {
+                layout = 16 + round / 2;
+                swapped = round % 2 == 1;
+            }
+            else
+            {
+                int offset = seed & 0xffff;
+                progress ??= new SearchProgress(Mathf.Clamp(startingSearchTier, 1, 3));
+                if (progress.CanAdvance)
+                {
+                    progress = new SearchProgress(progress.Tier + 1);
+                    Debug.Log($"Search advanced to tier {progress.Tier}");
+                }
+                // Validated pairs at 80.5m, 93.6–97.8m, and 110.4–118.8m.
+                (int start, int count) = progress.Tier switch
+                {
+                    1 => (0, 6),
+                    2 => (9, 2),
+                    _ => (13, 3)
+                };
+                layout = start + (offset + progress.Rounds) % count;
+                swapped = progress.Rounds / count % 2 == 1;
+            }
+            Vector3 a = searchPositions[2 * layout + (swapped ? 1 : 0)];
+            Vector3 b = searchPositions[2 * layout + (swapped ? 0 : 1)];
+            Vector3 forward = Vector3.ProjectOnPlane(b - a, Vector3.up);
+            searchA.SetPositionAndRotation(a, Quaternion.LookRotation(forward));
+            searchB.SetPositionAndRotation(b, Quaternion.LookRotation(-forward));
+            var movement = combatants[0].Movement.Settings;
+            if (!environment.TryPrepare(movement.standingHeight, movement.colliderRadius, out string failure))
+                throw new InvalidOperationException(failure);
+        }
+
+        private int EpisodeSeed(int id) => unchecked(seed + (search && evaluationModel ? 1000 + layout : id) * 7919);
 
         private void HandleEnvironmentReset()
         {
@@ -274,30 +369,41 @@ namespace Reinforce.LearningIntegration
         private void FinishRound(EpisodeResult result)
         {
             if (result.Outcome != DuelOutcome.Aborted) CompletedRounds++;
+            if (progress != null && result.Outcome != DuelOutcome.Aborted)
+                progress.Record(firstRecognitionSeconds[0] >= 0, metrics.Players[0].shots > 0);
             var record = new RoundRecord
             {
                 runId = runId, sessionId = sessionId, episodeId = result.EpisodeId,
                 episodeSeed = EpisodeSeed(result.EpisodeId), starts = starts,
+                searchLayout = layout, swapped = swapped,
+                searchTier = progress?.Tier ?? 0,
+                windowRounds = Math.Min(progress?.Rounds ?? 0, 10),
+                recognizedRounds = progress?.Found ?? 0, firedRounds = progress?.Fired ?? 0,
+                travelMeters = search ? travelMeters : null,
+                minimumSeparationMeters = search ? minimumSeparationMeters : -1,
                 firstRecognitionSeconds = firstRecognitionSeconds,
                 schema = LearningSettings.Schema, outcome = result.Outcome.ToString(),
                 seconds = result.ElapsedSeconds,
-                firstReward = result.FirstReward + metrics.Players[0].firstDamageReward,
-                secondReward = result.SecondReward + metrics.Players[1].firstDamageReward,
+                firstReward = result.FirstReward + metrics.Players[0].firstDamageReward + metrics.Players[0].recognitionReward,
+                secondReward = result.SecondReward + metrics.Players[1].firstDamageReward + metrics.Players[1].recognitionReward,
                 players = metrics.Players, shots = shots.Shots.ToArray()
             };
             File.AppendAllText(recordsPath, JsonUtility.ToJson(record) + "\n");
             if (!evaluationModel || result.Outcome == DuelOutcome.Aborted) return;
             var player = metrics.Players[0];
             if (player.shots == 0) noShotRounds++;
-            if (player.shots > 0 && player.damageDealt > 0) successes++;
+            if (player.engagements == 0) noEngagementRounds++;
+            if (player.shots > 0 && (search ? firstRecognitionSeconds[0] > Time.fixedDeltaTime : player.damageDealt > 0)) successes++;
             if (result.Outcome == DuelOutcome.FirstWins) wins++;
             if (result.Outcome == DuelOutcome.SecondWins) losses++;
             evaluationStatus = $"A | {CompletedRounds}/10 | Shot + damage {successes} | No shot {noShotRounds} | W {wins} L {losses} D {CompletedRounds - wins - losses}";
-            if (CompletedRounds == 10)
+            if (search)
+                evaluationStatus = $"A | {CompletedRounds}/20 | Found + fired {successes} | No engagement {noEngagementRounds} | W {wins} L {losses} D {CompletedRounds - wins - losses}";
+            if (CompletedRounds == EvaluationRounds)
             {
                 IsReady = false;
                 Time.timeScale = 1;
-                evaluationStatus += successes >= 8 ? " | PASS" : " | FAIL";
+                evaluationStatus += search ? " | Compare with baseline" : successes >= 8 ? " | PASS" : " | FAIL";
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(recordsPath), "evaluation.txt"), evaluationStatus);
                 Debug.Log(evaluationStatus + "\n" + recordsPath);
             }
@@ -312,7 +418,7 @@ namespace Reinforce.LearningIntegration
             if (IsReady && GUILayout.Button(Time.timeScale > 1 ? "Watch at 1x" : "Evaluate at 20x", GUILayout.Width(150)))
                 Time.timeScale = Time.timeScale > 1 ? 1 : 20;
 #if UNITY_EDITOR
-            if (CompletedRounds == 10 && GUILayout.Button("Open results", GUILayout.Width(150)))
+            if (CompletedRounds == EvaluationRounds && GUILayout.Button("Open results", GUILayout.Width(150)))
                 UnityEditor.EditorUtility.RevealInFinder(recordsPath);
 #endif
             GUILayout.EndArea();
@@ -352,7 +458,7 @@ namespace Reinforce.LearningIntegration
                 runId = runId, sessionId = sessionId, schema = LearningSettings.Schema, seed = seed,
                 stage = archiveStage.ToString(), scene = gameObject.scene.path,
                 evaluationModel = evaluationModel ? evaluationModel.name : null,
-                rewardMode = combatRewards ? "combat-first-damage" : "standard",
+                rewardMode = search ? "search-recognition-damage" : combatRewards ? "combat-first-damage" : "standard",
 #if UNITY_EDITOR
                 modelA = evaluationModel ? UnityEditor.AssetDatabase.GetAssetPath(evaluationModel) : null,
                 modelB = evaluationModel ? UnityEditor.AssetDatabase.GetAssetPath(opponentB) : null,
@@ -432,6 +538,11 @@ namespace Reinforce.LearningIntegration
             public string runId, sessionId, schema, outcome;
             public int episodeId;
             public int episodeSeed;
+            public int searchLayout;
+            public int searchTier, windowRounds, recognizedRounds, firedRounds;
+            public double[] travelMeters;
+            public float minimumSeparationMeters;
+            public bool swapped;
             public Pose[] starts;
             public double[] firstRecognitionSeconds;
             public float seconds, firstReward, secondReward;

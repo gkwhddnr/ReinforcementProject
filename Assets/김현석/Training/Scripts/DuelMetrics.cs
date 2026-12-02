@@ -10,6 +10,7 @@ namespace Reinforce.Training
         public float damageDealt, damageReceived, survivalSeconds, firstEngagementSeconds = -1f;
         public float bonus;
         public float firstDamageReward;
+        public float recognitionReward;
         public int fireRequests;
         public double targetSeconds, longestTargetSeconds, fireHeldSeconds, fireWithTargetSeconds;
         private double tracking;
@@ -102,14 +103,15 @@ namespace Reinforce.Training
             }
         }
 
-        public float CalculateBonus(int player, float ownMaxHealth, float opponentMaxHealth, LearningSettings settings, bool combat = false)
+        public float CalculateBonus(int player, float ownMaxHealth, float opponentMaxHealth, LearningSettings settings, bool combat = false, bool search = false)
         {
             if (!(ownMaxHealth > 0f) || !(opponentMaxHealth > 0f)) throw new ArgumentOutOfRangeException(nameof(ownMaxHealth));
             var p = Players[player];
             p.bonus = !settings.enableBonuses ? 0f :
                 settings.damageDealtWeight * Mathf.Clamp01(p.damageDealt / opponentMaxHealth) +
                 settings.damageReceivedWeight * Mathf.Clamp01(p.damageReceived / ownMaxHealth) +
-                (combat ? (p.damageDealt > 0 ? 0f : -0.10f) :
+                (search ? (p.engagements == 0 ? settings.noEngagementPenalty : 0f) :
+                combat ? (p.damageDealt > 0 ? 0f : -0.10f) :
                 settings.survivalWeight * Mathf.Clamp01(p.survivalSeconds / DuelEpisode.TimeLimitSeconds) +
                 (p.engagements == 0 ? settings.noEngagementPenalty : settings.firstEngagementWeight *
                     Mathf.Clamp01(1f - p.firstEngagementSeconds / DuelEpisode.TimeLimitSeconds)));
