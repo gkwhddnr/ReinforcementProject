@@ -178,6 +178,11 @@ namespace ReinProject.Landscape
                 spectator.RefreshCombatants();
             }
 
+            if (TryGetComponent(out ArenaMagneticZone magneticZone))
+            {
+                magneticZone.ResetZone();
+            }
+
             Debug.Log($"ArenaSpawnManager: Episode #{_currentEpisode} started. Team A at {spawnA.position}, Team B at {spawnB.position}");
             return true;
         }

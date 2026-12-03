@@ -6446,6 +6446,7 @@ GameObject:
   - component: {fileID: 556575496}
   - component: {fileID: 556575497}
   - component: {fileID: 556575498}
+  - component: {fileID: 556575501}
   m_Layer: 8
   m_Name: Outdoor Arena
   m_TagString: ArenaHelper
@@ -7153,6 +7154,35 @@ MonoBehaviour:
   _enableDuelBots: 1
   _currentEpisode: 1
   _initialSeed: 1301
+--- !u!114 &556575501
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 556575493}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7f2c9a1d4e8431b9a2f6c8e01d3a542, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaMagneticZone
+  _zoneEnabled: 1
+  _zoneCenter: {x: 0, y: 0, z: 0}
+  _initialRadius: 180
+  _finalRadius: 0
+  _phases:
+  - shrinkSeconds: 25
+    waitSeconds: 30
+  - shrinkSeconds: 25
+    waitSeconds: 30
+  - shrinkSeconds: 25
+    waitSeconds: 30
+  - shrinkSeconds: 25
+    waitSeconds: 0
+  _damagePerTick: 5
+  _damageIntervalSeconds: 1
+  _zoneColor: {r: 0.15, g: 0.55, b: 1, a: 0.25}
+  _zoneMaterial: {fileID: 0}
 --- !u!1 &565512556
 GameObject:
   m_ObjectHideFlags: 0
