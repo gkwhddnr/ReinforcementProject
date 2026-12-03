@@ -75,6 +75,8 @@ namespace Reinforce.LearningIntegration
         private readonly OutdoorArenaLearningBridge[] bridges = new OutdoorArenaLearningBridge[2];
         private PlayerCombatIntegration[] combatants;
         private ArenaEnvironment environment;
+        private ArenaMagneticZone zone;
+        private ShotActor[] zoneActors;
         private MatchEpisodeController match;
         private bool previousAutomaticStepping, ownsAcademy, resetRequested;
         private double elapsed, nextCoverSample;
@@ -134,6 +136,8 @@ namespace Reinforce.LearningIntegration
 
             if (!arena) arena = GetComponent<ArenaSpawnManager>();
             if (arena) arena.SetLearningControl(true);
+            zone = arena ? arena.GetComponent<ArenaMagneticZone>() : null;
+            if (zone) zone.LearningControlled = true;
         }
 
         private IEnumerator Start()
@@ -191,6 +195,8 @@ namespace Reinforce.LearningIntegration
             try
             {
                 if (!arena || !settings) throw new InvalidOperationException("Assign the arena and learning settings.");
+                if (!zone || !zone.isActiveAndEnabled)
+                    throw new InvalidOperationException("Learning scene requires an enabled ArenaMagneticZone component (use Zone Enabled to switch damage off).");
                 if (FindObjectsByType<OutdoorArenaLearningSession>(FindObjectsSortMode.None).Length != 1)
                     throw new InvalidOperationException("Only one learning session may own the Academy.");
                 settings.Validate();
@@ -200,6 +206,8 @@ namespace Reinforce.LearningIntegration
                 if (!arena.PrepareLearningEpisode(1, EpisodeSeed(1)))
                     throw new InvalidOperationException("The fixed arena or spawn validation failed.");
                 combatants = new[] { arena.CombatantA, arena.CombatantB };
+                zoneActors = new ShotActor[] { combatants[0].Actor, combatants[1].Actor };
+                zone.DamageApplied += RecordZoneDamage;
                 return true;
             }
             catch (Exception e) { Fail(e); return false; }
@@ -232,6 +240,10 @@ namespace Reinforce.LearningIntegration
                 int first = EpisodeId % 2;
                 combatants[first].StepLearningCombat(EpisodeId, tick, time);
                 combatants[1 - first].StepLearningCombat(EpisodeId, tick, time);
+                zone.StepSimulation(Time.fixedDeltaTime, EpisodeId, time, zoneActors);
+                for (int i = 0; i < 2; i++)
+                    if (metrics.Players[i].aliveAtEnd && zone.IsOutside(combatants[i].transform.position))
+                        metrics.Players[i].outsideZoneSeconds += Time.fixedDeltaTime;
                 elapsed = time;
                 if (search)
                 {
@@ -358,6 +370,22 @@ namespace Reinforce.LearningIntegration
             if (shots.TryRecord(shot)) metrics.Record(ShotSample.From(shot), settings.engagementGapSeconds);
         }
 
+        private void RecordZoneDamage(int episodeId, ShotActor actor, DamageReceipt receipt)
+        {
+            if (!match || !match.IsRunning || episodeId != EpisodeId) return;
+            for (int i = 0; i < 2; i++)
+            {
+                if (actor != zoneActors[i]) continue;
+                var player = metrics.Players[i];
+                player.zoneDamageReceived += receipt.Applied;
+                player.killedByZone |= receipt.Killed;
+                // Keep environmental damage separate from combat metrics; penalize it immediately, once.
+                float penalty = settings.enableBonuses ? settings.damageReceivedWeight * receipt.Applied / combatants[i].Actor.MaxHealth : 0f;
+                player.zonePenalty += penalty;
+                agents[i].AddReward(penalty);
+            }
+        }
+
         private bool IsCovered(int player)
         {
             if (!combatants[player].Actor.Alive || !combatants[1 - player].Actor.Alive) return false;
@@ -384,8 +412,8 @@ namespace Reinforce.LearningIntegration
                 firstRecognitionSeconds = firstRecognitionSeconds,
                 schema = LearningSettings.Schema, outcome = result.Outcome.ToString(),
                 seconds = result.ElapsedSeconds,
-                firstReward = result.FirstReward + metrics.Players[0].firstDamageReward + metrics.Players[0].recognitionReward,
-                secondReward = result.SecondReward + metrics.Players[1].firstDamageReward + metrics.Players[1].recognitionReward,
+                firstReward = result.FirstReward + metrics.Players[0].firstDamageReward + metrics.Players[0].recognitionReward + metrics.Players[0].zonePenalty,
+                secondReward = result.SecondReward + metrics.Players[1].firstDamageReward + metrics.Players[1].recognitionReward + metrics.Players[1].zonePenalty,
                 players = metrics.Players, shots = shots.Shots.ToArray()
             };
             File.AppendAllText(recordsPath, JsonUtility.ToJson(record) + "\n");
@@ -467,6 +495,7 @@ namespace Reinforce.LearningIntegration
                 spawnLayoutId = environment.SpawnLayoutId, settingsJson = JsonUtility.ToJson(settings),
                 movementJson = JsonUtility.ToJson(combatants[0].Movement.Settings),
                 shootingJson = JsonUtility.ToJson(combatants[0].ShootingSettings),
+                zoneJson = JsonUtility.ToJson(zone),
                 codeRevision = Argument("--arena-code-revision", "unspecified")
             }, true));
         }
@@ -488,6 +517,7 @@ namespace Reinforce.LearningIntegration
                 Application.runInBackground = previousBackground;
             }
             IsReady = false;
+            if (zone) zone.DamageApplied -= RecordZoneDamage;
             if (match)
             {
                 match.AbortMatch();
@@ -510,7 +540,7 @@ namespace Reinforce.LearningIntegration
 
         [Serializable] private sealed class RunManifest
         {
-            public string runId, sessionId, schema, unity, mapId, spawnLayoutId, settingsJson, movementJson, shootingJson, codeRevision;
+            public string runId, sessionId, schema, unity, mapId, spawnLayoutId, settingsJson, movementJson, shootingJson, zoneJson, codeRevision;
             public int seed, mapVersion;
             public string stage, scene, evaluationModel, modelA, modelB, rewardMode;
         }

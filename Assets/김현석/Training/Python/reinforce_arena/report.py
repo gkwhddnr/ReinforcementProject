@@ -21,6 +21,7 @@ def summarize(rounds):
         for index, player in enumerate(record["players"]):
             row = rows.setdefault(str(player["actorId"]), dict(rounds=0, wins=0, draws=0,
                 survival_sum=0.0, damage_dealt_sum=0.0, damage_received_sum=0.0,
+                zone_damage_sum=0.0, outside_zone_sum=0.0, zone_deaths=0,
                 engagements=0, cover_engagements=0, no_engagement_rounds=0, first_times=[]))
             row["rounds"] += 1
             row["wins"] += record["outcome"] == ("FirstWins" if index == 0 else "SecondWins")
@@ -28,6 +29,9 @@ def summarize(rounds):
             row["survival_sum"] += player["survivalSeconds"]
             row["damage_dealt_sum"] += player["damageDealt"]
             row["damage_received_sum"] += player["damageReceived"]
+            row["zone_damage_sum"] += player.get("zoneDamageReceived", 0)
+            row["outside_zone_sum"] += player.get("outsideZoneSeconds", 0)
+            row["zone_deaths"] += bool(player.get("killedByZone", False))
             row["engagements"] += player["engagements"]
             row["cover_engagements"] += player["coverEngagements"]
             row["no_engagement_rounds"] += player["engagements"] == 0
@@ -40,6 +44,8 @@ def summarize(rounds):
         row["mean_survival_seconds"] = row.pop("survival_sum") / n
         row["mean_damage_dealt"] = row.pop("damage_dealt_sum") / n
         row["mean_damage_received"] = row.pop("damage_received_sum") / n
+        row["mean_zone_damage_received"] = row.pop("zone_damage_sum") / n
+        row["mean_outside_zone_seconds"] = row.pop("outside_zone_sum") / n
         row["cover_engagement_ratio"] = row["cover_engagements"] / row["engagements"] if row["engagements"] else None
         row["no_engagement_rate"] = row["no_engagement_rounds"] / n
         times = row.pop("first_times")

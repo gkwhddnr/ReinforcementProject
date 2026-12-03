@@ -90,7 +90,8 @@ namespace Reinforce.Training
                 secondAgent.StopActions();
                 firstAgent.RefreshSettlementObservation();
                 secondAgent.RefreshSettlementObservation();
-                if (FlushBonusTransition != null && (episode.GetBonus(0) != 0f || episode.GetBonus(1) != 0f))
+                // Immediate damage rewards may still be pending even when the terminal bonus is zero.
+                if (FlushBonusTransition != null)
                 {
                     firstAgent.RequestDecision();
                     secondAgent.RequestDecision();

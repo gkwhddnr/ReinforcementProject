@@ -11,6 +11,9 @@ namespace Reinforce.Training
         public float bonus;
         public float firstDamageReward;
         public float recognitionReward;
+        public float zoneDamageReceived, zonePenalty;
+        public double outsideZoneSeconds;
+        public bool killedByZone;
         public int fireRequests;
         public double targetSeconds, longestTargetSeconds, fireHeldSeconds, fireWithTargetSeconds;
         private double tracking;

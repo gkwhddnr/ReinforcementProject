@@ -69,7 +69,7 @@ namespace Reinforce.Training
                 spec.BranchSizes[0] != 5 || spec.BranchSizes[1] != 3 || spec.BranchSizes[2] != 2 || spec.BranchSizes[3] != 3 ||
                 GetComponent<DecisionRequester>() != null)
             {
-                Debug.LogError("Expected 13 observations, one stack, discrete branches [5,3,2,3], and no DecisionRequester.", this);
+                Debug.LogError($"Expected {ObservationFrame.Size} observations, one stack, discrete branches [5,3,2,3], and no DecisionRequester.", this);
                 return false;
             }
 

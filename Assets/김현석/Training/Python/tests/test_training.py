@@ -14,7 +14,7 @@ from reinforce_arena.preflight import completed_terminals, fingerprint, validate
 from reinforce_arena.report import summarize
 
 
-def specification(size=13):
+def specification(size=20):
     obs = ObservationSpec((size,), (DimensionProperty.NONE,), ObservationType.DEFAULT, "state")
     return BehaviorSpec([obs], ActionSpec.create_discrete((5, 3, 2, 3)))
 
@@ -37,9 +37,9 @@ def test_registered_model_and_critic_use_two_relu_layers_without_updates(tmp_pat
         assert len(encoders) == 1
         layers = list(encoders[0].seq_layers.children())
         assert [type(x) for x in layers] == [nn.Linear, nn.ReLU, nn.Linear, nn.ReLU]
-        assert [(x.in_features, x.out_features) for x in layers if isinstance(x, nn.Linear)] == [(13, 128), (128, 128)]
+        assert [(x.in_features, x.out_features) for x in layers if isinstance(x, nn.Linear)] == [(20, 128), (128, 128)]
     before = fingerprint(policy)
-    steps = DecisionSteps(obs=[np.zeros((2, 13), dtype=np.float32)], reward=np.zeros(2, dtype=np.float32),
+    steps = DecisionSteps(obs=[np.zeros((2, 20), dtype=np.float32)], reward=np.zeros(2, dtype=np.float32),
                           agent_id=np.array([1, 2]), action_mask=None, group_id=np.zeros(2, dtype=np.int32),
                           group_reward=np.zeros(2, dtype=np.float32))
     actions = policy.get_action(steps).action.discrete
@@ -69,8 +69,8 @@ def test_preflight_distinguishes_draws_from_interrupted_terminals():
 
 def test_schema_and_hidden_information_are_rejected():
     with pytest.raises(ValueError):
-        validate_spec(specification(10))
-    observations = np.zeros((2, 13), dtype=np.float32)
+        validate_spec(specification(13))
+    observations = np.zeros((2, 20), dtype=np.float32)
     validate_observations(observations)
     observations[0, 7] = 0.5
     with pytest.raises(ValueError):
@@ -93,3 +93,16 @@ def test_aggregation_excludes_aborts_and_uses_na_for_no_engagement():
     assert result["by_actor"]["1"]["median_first_engagement_seconds"] is None
     with pytest.raises(ValueError):
         summarize([round_, round_])
+
+
+def test_zone_observations_validate_signed_direction_and_disabled_values():
+    observations = np.zeros((1, 20), dtype=np.float32)
+    observations[0, 13:] = [1, -0.5, 0.25, 0.8, 0.6, 0.4, 1]
+    validate_observations(observations)
+    observations[0, 13] = 0
+    with pytest.raises(ValueError):
+        validate_observations(observations)
+    observations[0, 13] = 1
+    observations[0, 16] = -0.1
+    with pytest.raises(ValueError):
+        validate_observations(observations)

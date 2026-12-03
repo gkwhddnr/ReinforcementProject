@@ -51,8 +51,8 @@ namespace ReinProject.Landscape
         private float _currentRadius;
         private float _waveStartRadius;
         private float _waveTargetRadius;
-        private float _phaseElapsed;
-        private float _damageTimer;
+        private double _phaseElapsed;
+        private double _damageTimer;
         private int _currentPhaseIndex;
         private bool _isShrinking;
         private bool _completedAllWaves;
@@ -65,6 +65,20 @@ namespace ReinProject.Landscape
                 _zoneEnabled = value;
                 UpdateVisual();
             }
+        }
+
+        // Learning owns stepping even while it is waiting for Python or has stopped after a failure.
+        public bool LearningControlled { get; set; }
+        public event Action<int, ShotActor, DamageReceipt> DamageApplied;
+        public float InitialRadius => _initialRadius;
+        public float TargetRadius => _completedAllWaves ? _currentRadius : _waveTargetRadius;
+        public float PhaseDurationSeconds => _completedAllWaves ? 1f : Mathf.Max(1f,
+            _isShrinking ? _phases[_currentPhaseIndex].shrinkSeconds : _phases[_currentPhaseIndex].waitSeconds);
+        public float PhaseRemainingSeconds => _completedAllWaves ? 0f : Mathf.Max(0f, PhaseDurationSeconds - (float)_phaseElapsed);
+        public bool IsOutside(Vector3 position)
+        {
+            float dx = position.x - _zoneCenter.x, dz = position.z - _zoneCenter.z;
+            return _zoneEnabled && dx * dx + dz * dz > _currentRadius * _currentRadius;
         }
 
         public Vector3 ZoneCenter => _zoneCenter;
@@ -114,6 +128,14 @@ namespace ReinProject.Landscape
         /// <summary>에피소드 시작/리셋 시 자기장을 1페이즈 초기 반지름으로 초기화합니다.</summary>
         public void ResetZone()
         {
+            if (_initialRadius < 1 || _finalRadius < 0 || _finalRadius > _initialRadius || _damagePerTick < 0 ||
+                float.IsNaN(_damageIntervalSeconds) || float.IsInfinity(_damageIntervalSeconds) || _damageIntervalSeconds < 0.1f ||
+                !float.IsFinite(_zoneCenter.x) || !float.IsFinite(_zoneCenter.y) || !float.IsFinite(_zoneCenter.z))
+                throw new InvalidOperationException("Invalid magnetic zone settings.");
+            if (_phases != null)
+                foreach (var phase in _phases)
+                    if (phase.shrinkSeconds < 1 || phase.waitSeconds < 0)
+                        throw new InvalidOperationException("Invalid magnetic zone phase duration.");
             _currentPhaseIndex = 0;
             _phaseElapsed = 0f;
             _damageTimer = 0f;
@@ -137,64 +159,53 @@ namespace ReinProject.Landscape
 
         private void FixedUpdate()
         {
-            if (!_zoneEnabled)
-            {
-                if (_visualRoot != null && _visualRoot.activeSelf)
-                    _visualRoot.SetActive(false);
-                return;
-            }
-
-            float dt = Time.fixedDeltaTime;
-            AdvanceWave(dt);
-            UpdateVisual();
-
-            _damageTimer += dt;
-            if (_damageTimer >= _damageIntervalSeconds)
-            {
-                _damageTimer -= _damageIntervalSeconds;
-                ApplyZoneDamage();
-            }
+            if (!LearningControlled) StepSimulation(Time.fixedDeltaTime, 0, Time.timeAsDouble, null);
         }
 
-        private void AdvanceWave(float dt)
+        public void StepSimulation(float dt, int episodeId, double time, ShotActor[] actors)
         {
-            if (_completedAllWaves || _phases == null || _phases.Length == 0)
-                return;
+            if (!float.IsFinite(dt) || dt <= 0f || !double.IsFinite(time))
+                throw new ArgumentOutOfRangeException(nameof(dt));
+            if (LearningControlled && actors == null)
+                throw new ArgumentNullException(nameof(actors));
+            if (!_zoneEnabled) return;
 
-            _phaseElapsed += dt;
-            MagneticZonePhase phase = _phases[_currentPhaseIndex];
-
-            if (_isShrinking)
+            // Split at damage ticks so a long step cannot apply earlier damage at the final radius.
+            double remaining = dt;
+            while (remaining > 0d)
             {
-                float shrinkDuration = Mathf.Max(0.01f, phase.shrinkSeconds);
-                float t = Mathf.Clamp01(_phaseElapsed / shrinkDuration);
-                _currentRadius = Mathf.Lerp(_waveStartRadius, _waveTargetRadius, t);
-
-                if (_phaseElapsed < shrinkDuration)
-                    return;
-
-                _currentRadius = _waveTargetRadius;
-                _phaseElapsed -= shrinkDuration;
-
-                if (phase.waitSeconds > 0)
+                double part = Math.Min(remaining, _damageIntervalSeconds - _damageTimer);
+                AdvanceWave(part);
+                _damageTimer += part;
+                remaining -= part;
+                if (_damageTimer + 0.000001d >= _damageIntervalSeconds)
                 {
-                    _isShrinking = false;
-                }
-                else
-                {
-                    AdvanceToNextPhase();
-                    return;
+                    _damageTimer = 0d;
+                    ApplyZoneDamage(actors, episodeId, time - remaining);
                 }
             }
+            UpdateVisual();
+        }
 
-            if (!_isShrinking)
+        private void AdvanceWave(double dt)
+        {
+            if (_completedAllWaves) return;
+            _phaseElapsed += dt;
+            while (!_completedAllWaves)
             {
-                float waitDuration = Mathf.Max(0f, phase.waitSeconds);
-                if (_phaseElapsed < waitDuration)
-                    return;
-
-                _phaseElapsed -= waitDuration;
-                AdvanceToNextPhase();
+                MagneticZonePhase phase = _phases[_currentPhaseIndex];
+                double duration = _isShrinking ? phase.shrinkSeconds : phase.waitSeconds;
+                if (_isShrinking)
+                    _currentRadius = Mathf.Lerp(_waveStartRadius, _waveTargetRadius,
+                        Mathf.Clamp01((float)(_phaseElapsed / duration)));
+                if (_phaseElapsed + 0.000001d < duration) return;
+                _phaseElapsed = Math.Max(0d, _phaseElapsed - duration);
+                if (_isShrinking)
+                {
+                    _currentRadius = _waveTargetRadius;
+                    _isShrinking = false;
+                }
+                else AdvanceToNextPhase();
             }
         }
 
@@ -220,18 +231,13 @@ namespace ReinProject.Landscape
             return Mathf.Lerp(_initialRadius, _finalRadius, progress);
         }
 
-        private void ApplyZoneDamage()
+        private void ApplyZoneDamage(ShotActor[] actors, int episodeId, double time)
         {
             if (_damagePerTick <= 0)
                 return;
 
-            ShotActor[] actors = GetComponentsInChildren<ShotActor>(false);
-            if (actors.Length == 0)
-            {
-                actors = FindObjectsByType<ShotActor>(FindObjectsSortMode.None);
-            }
-
-            float radiusSq = _currentRadius * _currentRadius;
+            // Never damage actors belonging to another arena or an additive scene.
+            actors ??= GetComponentsInChildren<ShotActor>(false);
             for (int i = 0; i < actors.Length; i++)
             {
                 ShotActor actor = actors[i];
@@ -239,19 +245,19 @@ namespace ReinProject.Landscape
                     continue;
 
                 Vector3 pos = actor.transform.position;
-                float dx = pos.x - _zoneCenter.x;
-                float dz = pos.z - _zoneCenter.z;
-                if (dx * dx + dz * dz <= radiusSq)
+                if (!IsOutside(pos))
                     continue;
 
-                actor.ReceiveDamage(new DamageRequest
+                DamageReceipt receipt = actor.ReceiveDamage(new DamageRequest
                 {
+                    EpisodeId = episodeId,
                     TargetId = actor.ActorId,
                     Amount = _damagePerTick,
-                    Time = Time.timeAsDouble,
+                    Time = time,
                     Point = pos,
                     Region = HitRegion.Body
                 });
+                if (receipt.Applied > 0f) DamageApplied?.Invoke(episodeId, actor, receipt);
             }
         }
 
@@ -266,6 +272,7 @@ namespace ReinProject.Landscape
 
             if (_visualRoot.TryGetComponent(out Collider cylinderCollider))
             {
+                cylinderCollider.enabled = false;
                 Destroy(cylinderCollider);
             }
 

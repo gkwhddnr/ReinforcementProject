@@ -12,6 +12,7 @@ namespace Reinforce.LearningIntegration
         private PlayerCombatIntegration combatant;
         private ArenaEnvironment arena;
         private LearningSettings settings;
+        private ArenaMagneticZone zone;
         private DecisionAction action;
         public DecisionAction LastAction => action;
         public override bool IsReady => combatant && arena && arena.IsReady && settings &&
@@ -21,6 +22,7 @@ namespace Reinforce.LearningIntegration
         {
             combatant = source;
             arena = environment;
+            zone = environment.GetComponent<ArenaMagneticZone>();
             settings = configuration;
         }
 
@@ -48,7 +50,15 @@ namespace Reinforce.LearningIntegration
                 TargetLocalPosition = visible ? combatant.transform.InverseTransformPoint(combatant.TargetAimPoint) : Vector3.zero,
                 DetectionRange = combatant.MaxDetectionRange,
                 IsCrouching = combatant.Posture == PostureState.Crouching,
-                CanFire = combatant.CanFire, CurrentAccuracy = combatant.CurrentAccuracy
+                CanFire = combatant.CanFire, CurrentAccuracy = combatant.CurrentAccuracy,
+                ZoneEnabled = zone && zone.ZoneEnabled,
+                ZoneLocalCenter = zone ? combatant.transform.InverseTransformDirection(zone.ZoneCenter - combatant.transform.position) : Vector3.zero,
+                ZoneInitialRadius = zone ? zone.InitialRadius : 0f,
+                ZoneRadius = zone ? zone.CurrentRadius : 0f,
+                ZoneTargetRadius = zone ? zone.TargetRadius : 0f,
+                ZonePhaseRemainingSeconds = zone ? zone.PhaseRemainingSeconds : 0f,
+                ZonePhaseDurationSeconds = zone ? zone.PhaseDurationSeconds : 0f,
+                ZoneShrinking = zone && zone.IsShrinking
             };
             return true;
         }

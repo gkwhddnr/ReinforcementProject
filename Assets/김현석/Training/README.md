@@ -1,5 +1,7 @@
 # 1대1 강화학습 연결 뼈대
 
+현재 실행 기준은 [자기장 v2 학습 안내](ZONE_TRAINING.md)다. 아래 뼈대 설명과 과거 검증 기록에 우선한다.
+
 2026-11-29: 현재 실행 규격은 관측 13개·행동 [5,3,2,3]과 Python ReLU PPO 자기대전이다. [학습 실행 전 연결 안내](PRETRAINING_GUIDE.md)를 따른다. 아래의 10개/[5,3,2] 설명은 11월 21일 초기 뼈대의 기록이며 현행 실행 설정으로 사용하지 않는다.
 
 2026-11-28: OutdoorArena 상태·사격 사건의 1차 취합을 추가했다. [검토 방법과 데이터 흐름](INTEGRATION_REVIEW.md)을 먼저 확인한다. 원자료 조회·기록 단계이며 기존 정책의 관측·행동·보상 연결을 완료한 것은 아니다.
@@ -83,7 +85,7 @@ Unity 6000.3.28f1, ML-Agents 4.2.0을 기준으로 한다. 브랜치는 `feature
 ## Agent 설정과 검증
 
 1. 참가자 오브젝트에 `BehaviorParameters`, `DecisionAgent`, 향후 구현할 `LearningBridge` 파생 컴포넌트를 연결한다.
-2. Play에 들어가기 전에 Behavior Name을 `DuelPPO`, Vector Observation Space Size를 10, Stacked Vectors를 1로 지정한다. 연속 행동은 0개, 이산 분기는 `[5, 3, 2]`로 설정한다.
+2. Play에 들어가기 전에 Behavior Name을 `DuelPPO`, Vector Observation Space Size를 20, Stacked Vectors를 1로 지정한다. 연속 행동은 0개, 이산 분기는 `[5, 3, 2, 3]`로 설정한다.
 3. 별도 `DecisionRequester`를 붙이지 않는다. Agent가 실행 중에만 Academy에 결정을 요청한다. 준비·종료 상태에서는 명령을 적용하지 않는다.
 4. 최초 동작은 `Heuristic Only`에서 `SetHeuristicAction(movement, rotation, fire)`로 확인한다. 해당 입력도 정책과 같은 `OnActionReceived` 및 브릿지 경로를 통과한다.
 5. 두 Agent를 경기 컨트롤러에 지정하고 최초 Academy 초기화 이후 `StartMatch()`를 호출한다. 조원 기능을 실제로 연결한 뒤에 Python 학습과 반복 경기를 검증한다.

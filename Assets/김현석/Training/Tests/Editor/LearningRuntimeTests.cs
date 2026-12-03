@@ -29,9 +29,9 @@ namespace Reinforce.Training.Tests
             var frame = LearningShellTests.ValidFrame();
             frame.IsCrouching = frame.CanFire = true;
             frame.CurrentAccuracy = 0.8f;
-            var values = new float[13];
+            var values = new float[ObservationFrame.Size];
             frame.WriteTo(values);
-            CollectionAssert.AreEqual(new[] { 1f, 1f, 0.8f }, values.Skip(10).ToArray());
+            CollectionAssert.AreEqual(new[] { 1f, 1f, 0.8f }, values.Skip(10).Take(3).ToArray());
             frame.CurrentAccuracy = float.NaN;
             Assert.Throws<ArgumentException>(() => frame.WriteTo(values));
         }
@@ -114,7 +114,7 @@ namespace Reinforce.Training.Tests
             Assert.IsTrue((bool)type.GetProperty("IsReady").GetValue(session), (string)type.GetProperty("Failure").GetValue(session));
             var first = (DecisionAgent)type.GetProperty("FirstAgent").GetValue(session);
             var second = (DecisionAgent)type.GetProperty("SecondAgent").GetValue(session);
-            Assert.AreEqual(13, first.GetComponent<Unity.MLAgents.Policies.BehaviorParameters>().BrainParameters.VectorObservationSize);
+            Assert.AreEqual(ObservationFrame.Size, first.GetComponent<Unity.MLAgents.Policies.BehaviorParameters>().BrainParameters.VectorObservationSize);
             first.SetHeuristicAction(1, 2, 1, 2);
             Quaternion before = first.transform.rotation;
             type.GetMethod("StepSimulation").Invoke(session, null);

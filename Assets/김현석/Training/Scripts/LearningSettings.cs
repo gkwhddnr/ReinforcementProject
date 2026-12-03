@@ -6,7 +6,7 @@ namespace Reinforce.Training
     [CreateAssetMenu(menuName = "Reinforcement/Learning Settings")]
     public sealed class LearningSettings : ScriptableObject
     {
-        public const string Schema = "duel-v1-13-5323";
+        public const string Schema = "duel-v2-20-5323-zone";
         [Header("Provisional: discuss rotation and decision timing")]
         [Min(1)] public int decisionPeriod = 5;
         [Min(0)] public float turnDegreesPerSecond = 15f;

@@ -10716,6 +10716,7 @@ GameObject:
   - component: {fileID: 556575498}
   - component: {fileID: 556575499}
   - component: {fileID: 556575500}
+  - component: {fileID: 556575501}
   m_Layer: 8
   m_Name: Outdoor Arena
   m_TagString: ArenaHelper
@@ -11486,14 +11487,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fd3ae78540648409e93fa1939a7dabc4, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Reinforce.LearningIntegration.OutdoorArenaLearningSession
   arena: {fileID: 556575498}
   settings: {fileID: 11400000, guid: f61b5bb7a46f84369845be41821db9f7, type: 2}
   usePythonPolicy: 1
-  candidateA: {fileID: 5022602860645237092, guid: b92d0a6e4a6a68e499ab8c5ee378878a, type: 3}
-  opponentB: {fileID: 5022602860645237092, guid: b92d0a6e4a6a68e499ab8c5ee378878a, type: 3}
-  trainingRunId: arena-near-001
+  candidateA: {fileID: 0}
+  opponentB: {fileID: 0}
+  searchA: {fileID: 0}
+  searchB: {fileID: 0}
+  searchPositions: []
+  startingSearchTier: 1
+  trainingRunId:
   archiveStage: 0
   automaticSimulation: 1
   startOfflineInEditor: 1
@@ -11512,6 +11517,36 @@ MonoBehaviour:
   _combatantTemplate: {fileID: 1444659601}
   _overviewCamera: {fileID: 1311350702}
   _testCamera: {fileID: 49661011}
+--- !u!114 &556575501
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 556575493}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7f2c9a1d4e8431b9a2f6c8e01d3a542, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaMagneticZone
+  _zoneEnabled: 0
+  _zoneCenter: {x: 0, y: 0, z: 0}
+  _initialRadius: 110
+  _finalRadius: 0
+  _phases:
+  - shrinkSeconds: 15
+    waitSeconds: 12
+  - shrinkSeconds: 15
+    waitSeconds: 10
+  - shrinkSeconds: 15
+    waitSeconds: 8
+  - shrinkSeconds: 15
+    waitSeconds: 0
+  _damagePerTick: 5
+  _damageIntervalSeconds: 1
+  _zoneColor: {r: 0.15, g: 0.55, b: 1, a: 0.25}
+  _visualHeight: 100
+  _zoneMaterial: {fileID: 0}
 --- !u!1 &556586694
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,0 +1,103 @@
+# 자기장 관측 v2 학습 실행
+
+Unity 6000.3.28f1 / ML-Agents 4.2.0. Unity와 서버 Python 모두 이 변경본을 사용한다.
+기존 v1 모델·보관본은 보존한다. v1(13개 관측)의 체크포인트를 v2에 `--resume` 또는 `--initialize-from`으로 직접 불러오지 않는다.
+
+## 준비된 씬
+
+| 씬 | 용도 | 자기장 |
+| --- | --- | --- |
+| `OutdoorArenaLearning_Combat` | 41m 전투 기초, 새 v2 모델 생성 | 꺼짐, 관측 13–19는 0 |
+| `OutdoorArenaLearning_Search` | 기존 단계별 수색 스폰, Combat v2에서 이어 학습 | 켜짐 |
+| `OutdoorArenaLearning_Final` | 원래 고정 배치에서 최종 확인 | 켜짐 |
+| `OutdoorArenaLearning` | 기존 연결 검증 씬 | 꺼짐 |
+
+씬은 이미 갱신되어 있으므로 일반 사용자는 재생성 메뉴를 실행할 필요가 없다. `ArenaMagneticZone` 컴포넌트 자체는 켜 두고 `Zone Enabled`로 게임 규칙을 제어한다.
+Combat과 Search의 관측·행동 규격은 동일하다. 회전은 현재 설정의 90도/초를 유지한다.
+
+## 관측 계약: duel-v2-20-5323-zone
+
+기존 0–12는 유지한다. 행동은 기존 이산 분기 `[5,3,2,3]`이다.
+
+| 인덱스 | 의미 | 정규화 |
+| --- | --- | --- |
+| 13 | 자기장 켜짐 | 0 또는 1 |
+| 14–15 | 몸체 기준 자기장 중심의 상대 X/Z | 초기 반경으로 나누고 −1~1로 제한 |
+| 16 | 현재 반경 | 초기 반경으로 나누고 0~1 |
+| 17 | 현재 단계 목표 반경 | 초기 반경으로 나누고 0~1 |
+| 18 | 현재 축소/대기 구간의 남은 시간 | 해당 구간 전체 시간으로 나누고 0~1 |
+| 19 | 현재 축소 중 | 0 또는 1 |
+
+꺼져 있으면 13–19 전부 0이다. 모든 축소가 끝나면 남은 시간·축소 여부는 0이다.
+자기장은 공개 환경 정보이며, 미탐지 적의 위치는 여전히 관측에 포함하지 않는다.
+
+## 자기장과 보상
+
+원본 Small 설정을 복사했다. 중심 (0,0,0), 초기 반경 110m, 최종 반경 0m다.
+축소 완료 시간/반경은 15초/82.5m, 42초/55m, 67초/27.5m, 90초/0m다. 각각의 대기는 12초, 10초, 8초, 0초다. 시간은 시뮬레이션 시간이다. 구역 밖 피해는 1초마다 5이며 체력 100 기준 20회면 탈락한다.
+
+학습 갱신 순서는 관측·행동 → 이동 → 사격 → 자기장 축소·피해 → 양쪽 생사 확인 → 종료 판정이다. 같은 스텝에 둘 다 죽으면 무승부다. 자기장은 학습 세션이 직접 갱신하며, 세션 대기·중단·평가 완료 후에는 독자적으로 진행하지 않는다. 리셋 시 반경·단계·피해 타이머를 초기화한다.
+
+자기장 피해는 `damageReceivedWeight × 실제 자기장 피해 / 최대 체력`을 즉시 지급한다. 현재 설정이면 5 피해당 −0.02다. `enableBonuses=false`이면 부가 보상은 모두 꺼진다. 자기장 피해에 전투 피해 보너스를 중복 적용하지 않는다. 마지막 자기장 피해를 포함한 부가 보상을 먼저 전달하고, 종료 전이에는 승리 +1 / 패배 −1 / 무승부 0만 전달한다.
+
+`rounds.jsonl`의 각 player에 `zoneDamageReceived`, `zonePenalty`, `outsideZoneSeconds`, `killedByZone`이 추가된다. 기존 `damageReceived`는 사격 피해다. `firstReward`/`secondReward`는 자기장 패널티도 합산한다. `manifest.json`의 `zoneJson`에 활성화·중심·단계·피해 설정을 기록한다. `arena-report`도 자기장 피해·체류 시간·사망 횟수를 별도로 집계한다.
+
+## Jupyter 터미널: Combat부터 새 학습
+
+아래는 Docker 안의 Jupyter **터미널**에서 실행하는 Bash다. PC와 서버에 동일한 변경본을 반영하고 기존 5004 SSH 터널을 유지한다. 9292는 Jupyter 웹 접속 포트다.
+
+```bash
+cd /workspace/data4/khs/Github/ReinforcementProject
+.venv/bin/python -m pip install --no-deps -e "Assets/김현석/Training/Python"
+.venv/bin/python -c 'from reinforce_arena.trainer import SCHEMA; assert SCHEMA == "duel-v2-20-5323-zone"; print(SCHEMA)'
+
+CUDA_VISIBLE_DEVICES=0 .venv/bin/mlagents-learn \
+  "Assets/김현석/Training/Data/duel-ppo-zone.yaml" \
+  --results-dir="Assets/김현석/PresentationArchives/Trainer" \
+  --run-id=zone-v2-combat-001 \
+  --seed=42 --torch-device=cuda:0 --timeout-wait=300
+```
+
+PC에서 `OutdoorArenaLearning_Combat`을 연다. Outdoor Arena의 `OutdoorArenaLearningSession`에서 `Use Python Policy`를 켜고 `Training Run Id`를 `zone-v2-combat-001`로 저장한다. 서버가 5004에서 대기하면 Play한다. 평가 메뉴는 학습 시작용이 아니다.
+
+이번 단계 설정은 최대 100,000스텝, 요약 1,000스텝, 저장 5,000스텝, 보관 22개, 진영 교대 50,000스텝이다. 100,000스텝은 수렴 보장이 아니라 단계별 첫 예산이다. 실제 저장 번호는 경계에서 약간 달라질 수 있다. 모델 평가 후 다음 단계로 이동한다.
+
+## Search로 이어 학습
+
+Combat의 v2 체크포인트를 확보한 뒤 Unity Play를 멈추고 Search 씬으로 바꾼다.
+
+```bash
+CUDA_VISIBLE_DEVICES=0 .venv/bin/mlagents-learn \
+  "Assets/김현석/Training/Data/duel-ppo-zone.yaml" \
+  --results-dir="Assets/김현석/PresentationArchives/Trainer" \
+  --run-id=zone-v2-search-001 --initialize-from=zone-v2-combat-001 \
+  --seed=42 --torch-device=cuda:0 --timeout-wait=300
+```
+
+Unity `Training Run Id`도 `zone-v2-search-001`로 바꾼다. 새 단계는 0스텝부터 세며 Combat 가중치를 가져온다. 같은 단계의 중단 재개는 같은 Run ID에 `--resume`을 사용하고 `--initialize-from`은 뺀다. Search 재개 시 이전 로그의 `searchTier`를 `Starting Search Tier`에 맞춘다. 진급 판정 창은 새 실행에서 다시 쌓인다.
+
+이미 사용한 Run ID에 `--force`를 붙이지 않는다. 다른 실험은 새 ID로 구분한다. 기존 13입력 ONNX 대신 새 20입력 ONNX를 Candidate A/Opponent B에 지정해 기존 평가 메뉴로 비교한다.
+
+## 로컬 연결 검사
+
+macOS 개발용이다. 서버에서 PC Unity를 연결하는 위 명령과 구분한다. 본 학습 전 Search의 실제 관측·보상·반복 종료를 가중치 변경 없이 확인한다.
+
+```bash
+.venv/bin/arena-preflight \
+  --env /Applications/Unity/Hub/Editor/6000.3.28f1/Unity.app \
+  --project "$PWD" --stage Search --rounds 2 \
+  --output /tmp/arena-zone-preflight
+```
+
+수렴이나 교전 향상은 장기 학습·고정 상대 평가로 판단한다. 자기장 승리와 사격 승리는 기록에서 구분한다.
+
+## 이번 변경의 검증 기록 (2026-12-04)
+
+- Unity 6000.3.28f1: 학습 테스트 32/32 통과. 새 관측 정규화·잘못된 값 거부, 90초 축소 일정, 실제 Search 씬의 동시 자기장 사망·무승부·리셋·세션 정지 시 갱신 중단을 포함한다.
+- Python pytest: 5/5 통과. 20입력 정책·가치망, 구형 13입력 거부, ONNX 내보내기, 관측 범위 검증을 포함한다.
+- Search preflight: 양 팀 각 2경기 정상 종료, 정상 종료 전이의 보상은 −1/0/+1, 실제 이동·앉기 관측, 가중치 불변 확인. 종료 시 진행 중이던 다음 경기는 Aborted로 별도 기록되며 평가에서 제외된다.
+- 실제 CPU PPO smoke: Combat 4,096스텝 목표 실행 후 `DuelPPO-4317.onnx` 저장, Search가 Combat `checkpoint.pt`에서 초기화하여 0스텝부터 학습한 뒤 `DuelPPO-4255.onnx` 저장. 정상 완료 경기 수는 Combat 3회, Search 9회다. 이는 연결 검증이며 성능 평가가 아니다.
+- 두 ONNX의 입력 폭 20과 파일 형식 검사 통과. 기록의 승패·부가 보상·자기장 패널티 합산 및 Combat 자기장 피해 0 확인. Search 완료 경기의 자기장 피해 합계는 750이었다.
+- 씬 4개의 자기장 참조·활성화 설정과 새 `.meta`, `git diff --check` 확인.
+- 실행 로그와 테스트 XML은 로컬 `/tmp/reinforce-zone-validation`에 보관했다. Unity 배치 시작 중 Editor 검색 인덱스의 `SearchDatabase` 예외가 기록됐으나 위 학습·저장은 정상 완료됐다. 게임 학습 코드의 예외와는 구분한다.
+- 원격 Docker/GPU 실행, 장기 수렴, Windows 플레이어 빌드는 이번에 실행하지 않았다.

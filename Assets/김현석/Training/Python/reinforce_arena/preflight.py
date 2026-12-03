@@ -14,7 +14,7 @@ from mlagents.trainers.behavior_id_utils import BehaviorIdentifiers
 from mlagents.trainers.settings import RunOptions
 from mlagents_envs.environment import UnityEnvironment
 from mlagents_envs.side_channel.engine_configuration_channel import EngineConfigurationChannel
-from .trainer import ArenaPPOTrainer, BRANCHES, SCHEMA, validate_spec
+from .trainer import ArenaPPOTrainer, BRANCHES, OBSERVATIONS, SCHEMA, validate_spec
 
 
 def fingerprint(policy):
@@ -25,14 +25,17 @@ def fingerprint(policy):
 
 
 def validate_observations(observations):
-    if observations.shape[1:] != (13,) or not np.isfinite(observations).all():
+    if observations.shape[1:] != (OBSERVATIONS,) or not np.isfinite(observations).all():
         raise ValueError("Unity supplied invalid observations")
-    nonnegative = observations[:, [*range(7), 10, 11, 12]]
-    if np.any(nonnegative < 0) or np.any(nonnegative > 1) or np.any(np.abs(observations[:, 7:10]) > 1):
+    nonnegative = observations[:, [*range(7), 10, 11, 12, 13, 16, 17, 18, 19]]
+    if np.any(nonnegative < 0) or np.any(nonnegative > 1) or np.any(np.abs(observations[:, [7, 8, 9, 14, 15]]) > 1):
         raise ValueError("Unity observations are outside the agreed normalized ranges")
     hidden = observations[:, 6] == 0
     if np.any(observations[hidden, 7:10] != 0):
         raise ValueError("An unseen target position leaked into policy observations")
+
+    if np.any(observations[observations[:, 13] == 0, 14:] != 0):
+        raise ValueError("Disabled zone observations must be zero")
 
 
 def completed_terminals(terminal):
@@ -47,6 +50,7 @@ def main():
     parser.add_argument("--env", required=True, help="Unity player or Editor (use the .app path on macOS)")
     parser.add_argument("--project", type=Path, help="Project root when launching the Editor")
     parser.add_argument("--config", type=Path, default=Path(__file__).resolve().parents[2] / "Data/duel-ppo.yaml")
+    parser.add_argument("--stage", choices=("Combat", "Search", "Final"), default="Search")
     parser.add_argument("--rounds", type=int, default=2)
     parser.add_argument("--max-decisions", type=int, default=15000)
     parser.add_argument("--seed", type=int, default=42)
@@ -66,7 +70,7 @@ def main():
         revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=args.project, text=True).strip()
         if subprocess.check_output(["git", "status", "--porcelain"], cwd=args.project):
             revision += "-dirty"
-    extra = ["--arena-python", f"--arena-seed={args.seed}", f"--arena-run-id={run_id}",
+    extra = ["--arena-python", f"--arena-stage={args.stage}", f"--arena-seed={args.seed}", f"--arena-run-id={run_id}",
              f"--arena-results={output}", f"--arena-code-revision={revision}",
              "-logFile", str(output / "unity.log")]
     if args.project:

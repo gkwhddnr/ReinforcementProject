@@ -65,8 +65,44 @@ namespace Reinforce.LearningIntegration.Editor
 
         public static void OpenPythonEnvironment()
         {
-            CreateOrOpen();
+            string stage = System.Array.Find(System.Environment.GetCommandLineArgs(), a => a.StartsWith("--arena-stage="))?.Substring(14);
+            if (stage == null) CreateOrOpen();
+            else if (stage == "Combat" || stage == "Search" || stage == "Final")
+                EditorSceneManager.OpenScene(ScenePath.Replace(".unity", "_" + stage + ".unity"));
+            else throw new System.ArgumentException("arena-stage must be Combat, Search, or Final.");
             EditorApplication.isPlaying = true;
+        }
+
+        [MenuItem("Tools/Reinforcement/Upgrade Learning Scenes To Zone v2")]
+        public static void UpgradeZoneLearningScenes()
+        {
+            if (EditorApplication.isPlaying) throw new System.InvalidOperationException("Stop Play Mode before upgrading scenes.");
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EditorSceneManager.OpenScene(SourceScenePath);
+            var source = Object.FindFirstObjectByType<ArenaMagneticZone>();
+            if (!source) throw new System.InvalidOperationException("Source arena has no magnetic zone configuration.");
+            string configuration = JsonUtility.ToJson(source);
+            foreach (string stage in new[] { "", "_Combat", "_Search", "_Final" })
+            {
+                string path = ScenePath.Replace(".unity", stage + ".unity");
+                var scene = EditorSceneManager.OpenScene(path);
+                var session = Object.FindFirstObjectByType<OutdoorArenaLearningSession>();
+                if (!session) throw new System.InvalidOperationException($"Missing session in {path}");
+                var zone = session.GetComponent<ArenaMagneticZone>();
+                if (!zone) zone = session.gameObject.AddComponent<ArenaMagneticZone>();
+                JsonUtility.FromJsonOverwrite(configuration, zone);
+                zone.ZoneEnabled = stage == "_Search" || stage == "_Final";
+                var serialized = new SerializedObject(session);
+                // The old 13-input models cannot run against the new 20-input contract.
+                serialized.FindProperty("candidateA").objectReferenceValue = null;
+                serialized.FindProperty("opponentB").objectReferenceValue = null;
+                serialized.FindProperty("usePythonPolicy").boolValue = true;
+                serialized.FindProperty("trainingRunId").stringValue = "";
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                EditorSceneManager.MarkSceneDirty(scene);
+                if (!EditorSceneManager.SaveScene(scene)) throw new IOException($"Could not save {path}");
+            }
+            AssetDatabase.SaveAssets();
         }
 
         [InitializeOnLoadMethod]

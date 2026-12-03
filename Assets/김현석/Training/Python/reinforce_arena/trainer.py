@@ -4,16 +4,16 @@ from mlagents.trainers.ppo.trainer import PPOTrainer
 from mlagents.trainers.ppo.optimizer_torch import PPOSettings
 from mlagents.trainers.torch_entities.layers import LinearEncoder, Swish
 
-OBSERVATIONS = 13
+OBSERVATIONS = 20
 BRANCHES = (5, 3, 2, 3)
-SCHEMA = "duel-v1-13-5323"
+SCHEMA = "duel-v2-20-5323-zone"
 
 
 def validate_spec(spec):
     if (len(spec.observation_specs) != 1 or spec.observation_specs[0].shape != (OBSERVATIONS,)
             or spec.action_spec.continuous_size != 0
             or tuple(spec.action_spec.discrete_branches) != BRANCHES):
-        raise ValueError(f"Expected {SCHEMA}: one vector of 13 and discrete branches {BRANCHES}")
+        raise ValueError(f"Expected {SCHEMA}: one vector of {OBSERVATIONS} and discrete branches {BRANCHES}")
 
 
 def use_relu(module):

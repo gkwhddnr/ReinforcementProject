@@ -36,7 +36,7 @@ namespace Reinforce.Decision
     [Serializable]
     public struct ObservationFrame
     {
-        public const int Size = 13;
+        public const int Size = 20;
 
         public float Health;
         public float MaximumHealth;
@@ -49,11 +49,15 @@ namespace Reinforce.Decision
         public float DetectionRange;
         public bool IsCrouching, CanFire;
         public float CurrentAccuracy;
+        public bool ZoneEnabled, ZoneShrinking;
+        public Vector3 ZoneLocalCenter;
+        public float ZoneInitialRadius, ZoneRadius, ZoneTargetRadius;
+        public float ZonePhaseRemainingSeconds, ZonePhaseDurationSeconds;
 
         public void WriteTo(float[] observations)
         {
             if (observations == null || observations.Length != Size)
-                throw new ArgumentException("Expected exactly 13 observations.", nameof(observations));
+                throw new ArgumentException($"Expected exactly {Size} observations.", nameof(observations));
 
             RequirePositive(MaximumHealth);
             RequirePositive(MaximumSpeed);
@@ -73,6 +77,17 @@ namespace Reinforce.Decision
                 RequireFinite(TargetLocalPosition.z);
             }
 
+            if (ZoneEnabled)
+            {
+                RequirePositive(ZoneInitialRadius);
+                RequirePositive(ZonePhaseDurationSeconds);
+                RequireFinite(ZoneLocalCenter.x);
+                RequireFinite(ZoneLocalCenter.z);
+                RequireFinite(ZoneRadius);
+                RequireFinite(ZoneTargetRadius);
+                RequireFinite(ZonePhaseRemainingSeconds);
+            }
+
             observations[0] = Mathf.Clamp01(Health / MaximumHealth);
             observations[1] = Mathf.Clamp01(PlanarSpeed / MaximumSpeed);
             for (int i = 0; i < 4; i++)
@@ -85,6 +100,14 @@ namespace Reinforce.Decision
             observations[10] = IsCrouching ? 1f : 0f;
             observations[11] = CanFire ? 1f : 0f;
             observations[12] = Mathf.Clamp01(CurrentAccuracy);
+            // Disabled zones must erase the previous episode's values, including invalid stale values.
+            observations[13] = ZoneEnabled ? 1f : 0f;
+            observations[14] = ZoneEnabled ? Mathf.Clamp(ZoneLocalCenter.x / ZoneInitialRadius, -1f, 1f) : 0f;
+            observations[15] = ZoneEnabled ? Mathf.Clamp(ZoneLocalCenter.z / ZoneInitialRadius, -1f, 1f) : 0f;
+            observations[16] = ZoneEnabled ? Mathf.Clamp01(ZoneRadius / ZoneInitialRadius) : 0f;
+            observations[17] = ZoneEnabled ? Mathf.Clamp01(ZoneTargetRadius / ZoneInitialRadius) : 0f;
+            observations[18] = ZoneEnabled ? Mathf.Clamp01(ZonePhaseRemainingSeconds / ZonePhaseDurationSeconds) : 0f;
+            observations[19] = ZoneEnabled && ZoneShrinking ? 1f : 0f;
         }
 
         private static void RequirePositive(float value)
