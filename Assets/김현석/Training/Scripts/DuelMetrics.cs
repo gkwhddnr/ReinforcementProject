@@ -14,6 +14,7 @@ namespace Reinforce.Training
         public float zoneDamageReceived, zonePenalty;
         public double outsideZoneSeconds;
         public bool killedByZone;
+        public CapturePointPlayer capture;
         public int fireRequests;
         public double targetSeconds, longestTargetSeconds, fireHeldSeconds, fireWithTargetSeconds;
         private double tracking;

@@ -11492,7 +11492,7 @@ MonoBehaviour:
   arena: {fileID: 556575498}
   settings: {fileID: 11400000, guid: f61b5bb7a46f84369845be41821db9f7, type: 2}
   usePythonPolicy: 1
-  candidateA: {fileID: 5022602860645237092, guid: 3c63259c617048e4c8f7c147287865d4, type: 3}
+  candidateA: {fileID: 0}
   opponentB: {fileID: 0}
   searchA: {fileID: 977237392}
   searchB: {fileID: 134795219}
@@ -11550,7 +11550,9 @@ MonoBehaviour:
   - {x: -37.80784, y: 5.999817, z: -63.570293}
   - {x: 55.80783, y: 2.7323208, z: 9.570297}
   startingSearchTier: 1
-  trainingRunId: 
+  useCapturePoint: 1
+  captureFlag: {fileID: 743633513}
+  trainingRunId: zone-v3-search-capture-001
   archiveStage: 0
   automaticSimulation: 1
   startOfflineInEditor: 1
@@ -11584,15 +11586,15 @@ MonoBehaviour:
   _zoneEnabled: 1
   _zoneCenter: {x: 0, y: 0, z: 0}
   _initialRadius: 110
-  _finalRadius: 0
+  _finalRadius: 25
   _phases:
-  - shrinkSeconds: 15
-    waitSeconds: 12
-  - shrinkSeconds: 15
-    waitSeconds: 10
-  - shrinkSeconds: 15
-    waitSeconds: 8
-  - shrinkSeconds: 15
+  - shrinkSeconds: 30
+    waitSeconds: 20
+  - shrinkSeconds: 30
+    waitSeconds: 20
+  - shrinkSeconds: 30
+    waitSeconds: 20
+  - shrinkSeconds: 30
     waitSeconds: 0
   _damagePerTick: 5
   _damageIntervalSeconds: 1

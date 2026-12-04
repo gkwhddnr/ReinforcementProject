@@ -1,5 +1,7 @@
 # 자기장 관측 v3 학습 실행
 
+현재 Search는 중앙 깃발 점령 보조 학습으로 변경했다. **현재 실행 명령과 평가 절차는 [CAPTURE_TRAINING.md](CAPTURE_TRAINING.md)를 따른다.** 아래 `zone-v3-search-001` 명령과 90초/반경 0m 설정은 이전 실험의 재현 기록이다. 현재 Search는 180초/최종 반경 25m이며, 새 Run ID는 `zone-v3-search-capture-001`이다.
+
 Unity 6000.3.28f1 / ML-Agents 4.2.0. Unity와 서버 Python 모두 이 변경본을 사용한다.
 기존 v1(13입력)·v2(20입력) 모델과 보관본은 보존한다. v3는 21입력이므로 구형 체크포인트를 `--resume` 또는 `--initialize-from`으로 직접 불러오지 않는다. 기존 Combat은 아래 이식 절차로 21입력 체크포인트를 만든 뒤 Search부터 진행할 수 있다. Combat 재학습은 선택 사항이다.
 

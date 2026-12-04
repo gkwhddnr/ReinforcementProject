@@ -29,12 +29,13 @@ namespace Reinforce.LearningIntegration.Editor
             if (!session) throw new System.InvalidOperationException("The evaluation scene has no learning session.");
             var serialized = new SerializedObject(session);
             var candidate = serialized.FindProperty("candidateA");
+            string modelStage = serialized.FindProperty("useCapturePoint").boolValue ? stage + "-capture" : stage;
             if (!candidate.objectReferenceValue)
             {
-                string path = FindLatestEvaluationModelPath("Assets/김현석/PresentationArchives/Trainer", stage);
+                string path = FindLatestEvaluationModelPath("Assets/김현석/PresentationArchives/Trainer", modelStage);
                 if (path == null)
                 {
-                    Debug.LogError($"No zone-v3-{stage.ToLowerInvariant()}-<number>/DuelPPO.onnx found. Download the trained model or assign Candidate A.");
+                    Debug.LogError($"No zone-v3-{modelStage.ToLowerInvariant()}-<number>/DuelPPO.onnx found. Download the trained model or assign Candidate A.");
                     return;
                 }
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
@@ -126,7 +127,9 @@ namespace Reinforce.LearningIntegration.Editor
                 if (!session) throw new System.InvalidOperationException($"Missing session in {path}");
                 var zone = session.GetComponent<ArenaMagneticZone>();
                 if (!zone) zone = session.gameObject.AddComponent<ArenaMagneticZone>();
-                JsonUtility.FromJsonOverwrite(configuration, zone);
+                // Preserve the owned Search capture curriculum when upgrading other learning scenes.
+                if (stage != "_Search" || !new SerializedObject(session).FindProperty("useCapturePoint").boolValue)
+                    JsonUtility.FromJsonOverwrite(configuration, zone);
                 zone.ZoneEnabled = stage == "_Search" || stage == "_Final";
                 var serialized = new SerializedObject(session);
                 // The old 13/20-input models cannot run against the 21-input contract.

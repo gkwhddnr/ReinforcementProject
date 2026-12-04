@@ -22,7 +22,9 @@ def summarize(rounds):
             row = rows.setdefault(str(player["actorId"]), dict(rounds=0, wins=0, draws=0,
                 survival_sum=0.0, damage_dealt_sum=0.0, damage_received_sum=0.0,
                 zone_damage_sum=0.0, outside_zone_sum=0.0, zone_deaths=0,
-                engagements=0, cover_engagements=0, no_engagement_rounds=0, first_times=[]))
+                engagements=0, cover_engagements=0, no_engagement_rounds=0, first_times=[],
+                capture_rounds=0, capture_arrivals=0, capture_started_inside_rounds=0, capture_reward_sum=0.0,
+                capture_inside_sum=0.0, capture_solo_sum=0.0, capture_contested_sum=0.0, capture_first_times=[]))
             row["rounds"] += 1
             row["wins"] += record["outcome"] == ("FirstWins" if index == 0 else "SecondWins")
             row["draws"] += record["outcome"] == "Draw"
@@ -32,6 +34,17 @@ def summarize(rounds):
             row["zone_damage_sum"] += player.get("zoneDamageReceived", 0)
             row["outside_zone_sum"] += player.get("outsideZoneSeconds", 0)
             row["zone_deaths"] += bool(player.get("killedByZone", False))
+            if record.get("captureEnabled", False):
+                capture = player["capture"]
+                row["capture_rounds"] += 1
+                row["capture_started_inside_rounds"] += bool(capture.get("startedInside", False))
+                row["capture_reward_sum"] += capture["reward"]
+                row["capture_inside_sum"] += capture["insideSeconds"]
+                row["capture_solo_sum"] += capture["soloSeconds"]
+                row["capture_contested_sum"] += capture["contestedSeconds"]
+                if capture["firstEntrySeconds"] >= 0:
+                    row["capture_arrivals"] += 1
+                    row["capture_first_times"].append(capture["firstEntrySeconds"])
             row["engagements"] += player["engagements"]
             row["cover_engagements"] += player["coverEngagements"]
             row["no_engagement_rounds"] += player["engagements"] == 0
@@ -50,6 +63,13 @@ def summarize(rounds):
         row["no_engagement_rate"] = row["no_engagement_rounds"] / n
         times = row.pop("first_times")
         row["median_first_engagement_seconds"] = statistics.median(times) if times else None
+        captures = row["capture_rounds"]
+        row["capture_arrival_rate"] = row["capture_arrivals"] / captures if captures else None
+        for metric in ("reward", "inside", "solo", "contested"):
+            total = row.pop(f"capture_{metric}_sum")
+            row[f"mean_capture_{metric}"] = total / captures if captures else None
+        times = row.pop("capture_first_times")
+        row["median_first_capture_seconds"] = statistics.median(times) if times else None
     return {"aborted_rounds": aborted, "by_actor": rows}
 
 

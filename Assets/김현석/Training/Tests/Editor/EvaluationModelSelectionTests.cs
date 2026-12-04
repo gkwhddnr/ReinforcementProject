@@ -25,6 +25,10 @@ namespace Reinforce.Training.Tests
                 File.WriteAllText(Path.Combine(root, "zone-v3-combat-1001", "DuelPPO", "DuelPPO-5000.onnx"), "checkpoint only");
                 Assert.AreEqual(expected, Find(root, "Combat"));
                 Assert.AreEqual(Path.Combine(root, "zone-v3-search-9000", "DuelPPO.onnx").Replace('\\', '/'), Find(root, "Search"));
+                Assert.IsNull(Find(root, "Search-capture"));
+                string capture = AddModel(root, "zone-v3-search-capture-001");
+                Assert.AreEqual(capture, Find(root, "Search-capture"));
+                Assert.AreEqual(Path.Combine(root, "zone-v3-search-9000", "DuelPPO.onnx").Replace('\\', '/'), Find(root, "Search"));
             }
             finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
         }

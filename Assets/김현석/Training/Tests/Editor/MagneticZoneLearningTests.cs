@@ -116,8 +116,10 @@ namespace Reinforce.Training.Tests
             Assert.IsTrue(first.GetComponent<LearningBridge>().TryReadObservation(out var frame));
             Assert.IsTrue(frame.ZoneEnabled);
             Assert.AreEqual(110, frame.ZoneRadius);
+            Assert.IsNotNull(Read<DuelMetrics>(session, "Metrics").Players[0].capture);
             var data = new SerializedObject(zone);
             data.FindProperty("_initialRadius").intValue = 1;
+            data.FindProperty("_finalRadius").intValue = 0;
             data.FindProperty("_damagePerTick").intValue = 100;
             data.FindProperty("_damageIntervalSeconds").floatValue = 0.1f;
             data.ApplyModifiedPropertiesWithoutUndo();
@@ -170,11 +172,14 @@ namespace Reinforce.Training.Tests
             string records = Read<string>(session, "RecordsPath");
             Assert.That(File.ReadAllText(records), Does.Contain("\"outcome\":\"Draw\""));
             Assert.That(File.ReadAllText(Path.Combine(Path.GetDirectoryName(records), "manifest.json")), Does.Contain("zoneJson"));
+            Assert.That(File.ReadAllText(Path.Combine(Path.GetDirectoryName(records), "manifest.json")), Does.Contain("search-flag-capture-v1"));
             Call(session, "StepSimulation");
             Assert.AreEqual(2, Read<int>(session, "EpisodeId"));
             Assert.IsTrue(first.GetComponent<ShotActor>().Alive);
             Assert.AreEqual(0, metrics.Players[0].zoneDamageReceived);
             Assert.AreEqual(0, metrics.Players[1].zonePenalty);
+            Assert.AreEqual(-1f, metrics.Players[0].capture.firstEntrySeconds);
+            Assert.AreEqual(0f, metrics.Players[0].capture.reward);
             Assert.Greater(Read<float>(zone, "CurrentRadius"), 0.99f);
             ((Behaviour)session).enabled = false;
             float stopped = Read<float>(zone, "CurrentRadius");
