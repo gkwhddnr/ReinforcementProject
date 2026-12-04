@@ -25,6 +25,9 @@ namespace Reinforce.LearningIntegration
         [SerializeField] private Unity.InferenceEngine.ModelAsset opponentB;
         private bool combatRewards;
         private bool search;
+        private bool captureOnly;
+        private const int CaptureTrainingSpawns = 8;
+        [SerializeField, HideInInspector] private Vector3[] capturePositions;
         [SerializeField, HideInInspector] private Transform searchA, searchB;
         // Pairs 0–5 are introductory, 6–15 varied, 16–25 held out.
         [SerializeField, HideInInspector] private Vector3[] searchPositions;
@@ -64,14 +67,14 @@ namespace Reinforce.LearningIntegration
                 if (reachedFlag) Captured++;
             }
         }
-        private int EvaluationRounds => search ? 20 : 10;
+        private int EvaluationRounds => search || captureOnly ? 20 : 10;
         private int noShotRounds;
         private int successes, wins, losses, captureArrivals;
         private string evaluationStatus;
         private bool previousBackground;
         [Tooltip("For manual Editor runs, enter the trainer --run-id to match its checkpoints.")]
         [SerializeField] private string trainingRunId;
-        private enum ArchiveStage { Off, Baseline, Combat, Search, Final }
+        private enum ArchiveStage { Off, Baseline, Combat, Search, Final, Capture }
         [Tooltip("Editor only. Off uses the stage of named presentation scenes. Save before Play.")]
         [SerializeField] private ArchiveStage archiveStage;
         private readonly Pose[] starts = new Pose[2];
@@ -116,22 +119,23 @@ namespace Reinforce.LearningIntegration
 
             combatRewards = gameObject.scene.name == "OutdoorArenaLearning_Combat";
             search = gameObject.scene.name == "OutdoorArenaLearning_Search";
+            captureOnly = gameObject.scene.name == "OutdoorArenaLearning_Capture";
 #if UNITY_EDITOR
             if (UnityEditor.SessionState.GetBool("Arena.EvaluateCombat", false))
             {
                 UnityEditor.SessionState.EraseBool("Arena.EvaluateCombat");
                 evaluationModel = candidateA;
                 if (!opponentB) opponentB = candidateA;
-                if (!evaluationModel || !opponentB || !(combatRewards || search))
+                if (!evaluationModel || (!captureOnly && !opponentB) || !(combatRewards || search || captureOnly))
                 {
                     enabled = false;
                     throw new InvalidOperationException("Assign Candidate A in the evaluation scene.");
                 }
-                trainingRunId = (search ? "search-eval-" : "combat-eval-") + new string(evaluationModel.name.Select(c =>
+                trainingRunId = (captureOnly ? "capture-eval-" : search ? "search-eval-" : "combat-eval-") + new string(evaluationModel.name.Select(c =>
                     char.IsLetterOrDigit(c) || c == '-' ? c : '_').ToArray());
                 previousBackground = Application.runInBackground;
                 Application.runInBackground = true;
-                archiveStage = search ? ArchiveStage.Search : ArchiveStage.Combat;
+                archiveStage = captureOnly ? ArchiveStage.Capture : search ? ArchiveStage.Search : ArchiveStage.Combat;
                 automaticSimulation = startOfflineInEditor = true;
                 evaluationStatus = $"Evaluating A | 0/{EvaluationRounds}";
             }
@@ -170,7 +174,8 @@ namespace Reinforce.LearningIntegration
                     behavior.TeamId = i;
                     behavior.BehaviorType = pythonRequested
                         ? BehaviorType.Default : BehaviorType.HeuristicOnly;
-                    if (evaluationModel)
+                    if (captureOnly && i == 1) behavior.BehaviorType = BehaviorType.HeuristicOnly;
+                    else if (evaluationModel)
                     {
                         behavior.Model = i == 0 ? evaluationModel : opponentB;
                         behavior.BehaviorType = BehaviorType.InferenceOnly;
@@ -179,8 +184,9 @@ namespace Reinforce.LearningIntegration
                     behavior.BrainParameters.NumStackedVectorObservations = 1;
                     behavior.BrainParameters.ActionSpec = ActionSpec.MakeDiscrete(5, 3, 2, 3);
                     bridges[i] = combatants[i].gameObject.AddComponent<OutdoorArenaLearningBridge>();
-                    bridges[i].Configure(combatants[i], environment, settings);
+                    bridges[i].Configure(combatants[i], environment, settings, captureOnly);
                     agents[i] = combatants[i].gameObject.AddComponent<DecisionAgent>();
+                    agents[i].AllowFire = !captureOnly;
                     agents[i].Bind(bridges[i]);
                     agents[i].DecisionPeriod = settings.decisionPeriod;
                     combatants[i].Weapon.ShotResolved += RecordShot;
@@ -210,15 +216,19 @@ namespace Reinforce.LearningIntegration
                     throw new InvalidOperationException("Only one learning session may own the Academy.");
                 settings.Validate();
                 environment = arena.GetComponent<ArenaEnvironment>();
-                if (useCapturePoint && (!search || !captureFlag || !captureFlag.gameObject.activeInHierarchy ||
+                if (useCapturePoint && (!(search || captureOnly) || !captureFlag || !captureFlag.gameObject.activeInHierarchy ||
                     captureFlag.gameObject.scene != gameObject.scene || !zone.ZoneEnabled ||
                     HorizontalDistance(captureFlag.position, zone.ZoneCenter) > 0.01f))
-                    throw new InvalidOperationException("Capture Search requires an active flag at the magnetic zone center.");
+                    throw new InvalidOperationException("Capture requires an active flag at the magnetic zone center.");
+                if (captureOnly && (!useCapturePoint || !searchA || !searchB || capturePositions?.Length != 12 || !zone.IsCompleted))
+                    throw new InvalidOperationException("Capture lesson requires a static zone and 8 training + 4 held-out spawns.");
                 seed = int.Parse(Argument("--arena-seed", settings.runSeed.ToString()), System.Globalization.CultureInfo.InvariantCulture);
                 arena.SetLearningControl(true);
                 if (!arena.PrepareLearningEpisode(1, EpisodeSeed(1)))
                     throw new InvalidOperationException("The fixed arena or spawn validation failed.");
                 combatants = new[] { arena.CombatantA, arena.CombatantB };
+                if (captureOnly)
+                    foreach (var renderer in combatants[1].GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
                 zoneActors = new ShotActor[] { combatants[0].Actor, combatants[1].Actor };
                 zone.DamageApplied += RecordZoneDamage;
                 return true;
@@ -246,9 +256,14 @@ namespace Reinforce.LearningIntegration
                 if (!agents[0].IsRunning || !agents[1].IsRunning)
                     throw new InvalidOperationException("A participant lost its ready learning connection.");
                 bridges[0].StepMovement();
-                bridges[1].StepMovement();
+                if (!captureOnly) bridges[1].StepMovement();
                 Physics.SyncTransforms();
                 double time = elapsed + Time.fixedDeltaTime;
+                if (captureOnly)
+                {
+                    StepCaptureLesson(time);
+                    return;
+                }
                 // Alternate tie priority instead of giving the same actor every first hitscan.
                 int first = EpisodeId % 2;
                 combatants[first].StepLearningCombat(EpisodeId, tick, time);
@@ -318,8 +333,11 @@ namespace Reinforce.LearningIntegration
         {
             int id = match.EpisodeId + 1;
             if (search) SetSearchLayout();
+            if (captureOnly) SetCaptureLayout();
             if (!arena.PrepareLearningEpisode(id, EpisodeSeed(id)))
                 throw new InvalidOperationException("Fixed respawn failed; no new round was started.");
+            if (captureOnly)
+                foreach (var combatant in combatants) combatant.SetOpponents(Array.Empty<ShotActor>());
             elapsed = nextCoverSample = 0d;
             for (int i = 0; i < 2; i++)
             {
@@ -343,6 +361,40 @@ namespace Reinforce.LearningIntegration
 
         private static float HorizontalDistance(Vector3 a, Vector3 b)
             => new Vector2(a.x - b.x, a.z - b.z).magnitude;
+
+        private void StepCaptureLesson(double time)
+        {
+            elapsed = time;
+            Vector3 position = combatants[0].transform.position;
+            travelMeters[0] += HorizontalDistance(position, previousPositions[0]);
+            previousPositions[0] = position;
+            var reward = captureRound.Step(HorizontalDistance(position, captureFlag.position),
+                HorizontalDistance(combatants[1].transform.position, captureFlag.position),
+                combatants[0].Actor.Alive, false, Time.fixedDeltaTime, (float)time, settings.enableBonuses);
+            agents[0].AddReward(reward.First);
+            metrics.ObserveLife((float)elapsed, combatants[0].Actor.Alive, combatants[1].Actor.Alive);
+            // The idle B is only a local match placeholder; only A is sent to Python.
+            var outcome = CapturePointRound.NavigationOutcome(combatants[0].Actor.Alive,
+                captureRound.Players[0].firstEntrySeconds >= 0f, elapsed);
+            if (outcome == DuelOutcome.FirstWins) match.ReportDefeat(EpisodeId, 1);
+            else if (outcome == DuelOutcome.SecondWins) match.ReportDefeat(EpisodeId, 0);
+            match.CompleteSimulationStep(Time.fixedDeltaTime);
+        }
+
+        private void SetCaptureLayout()
+        {
+            int count = evaluationModel ? 4 : CaptureTrainingSpawns;
+            layout = (evaluationModel ? CaptureTrainingSpawns : 0) + CompletedRounds % count;
+            float yaw = evaluationModel ? CompletedRounds / count * 72f : CompletedRounds / count % 4 * 90f;
+            Vector3 position = capturePositions[layout];
+            Vector3 towardFlag = Vector3.ProjectOnPlane(captureFlag.position - position, Vector3.up);
+            if (towardFlag.magnitude <= CapturePointRound.Radius)
+                throw new InvalidOperationException("Capture lesson must start outside the goal radius.");
+            searchA.SetPositionAndRotation(position, Quaternion.AngleAxis(yaw, Vector3.up) * Quaternion.LookRotation(towardFlag));
+            var movement = combatants[0].Movement.Settings;
+            if (!environment.TryPrepare(movement.standingHeight, movement.colliderRadius, out string failure))
+                throw new InvalidOperationException(failure);
+        }
 
         private void SetSearchLayout()
         {
@@ -432,18 +484,20 @@ namespace Reinforce.LearningIntegration
                 episodeSeed = EpisodeSeed(result.EpisodeId), starts = starts,
                 searchLayout = layout, swapped = swapped,
                 captureEnabled = useCapturePoint,
+                captureOnly = captureOnly,
+                captureSuccess = captureOnly && result.Outcome == DuelOutcome.FirstWins,
                 searchTier = progress?.Tier ?? 0,
                 windowRounds = Math.Min(progress?.Rounds ?? 0, 10),
                 recognizedRounds = progress?.Found ?? 0, firedRounds = progress?.Fired ?? 0,
                 capturedRounds = progress?.Captured ?? 0,
-                travelMeters = search ? travelMeters : null,
+                travelMeters = search || captureOnly ? travelMeters : null,
                 minimumSeparationMeters = search ? minimumSeparationMeters : -1,
                 firstRecognitionSeconds = firstRecognitionSeconds,
                 schema = LearningSettings.Schema, outcome = result.Outcome.ToString(),
                 seconds = result.ElapsedSeconds,
                 firstReward = result.FirstReward + metrics.Players[0].firstDamageReward + metrics.Players[0].recognitionReward + metrics.Players[0].zonePenalty + (metrics.Players[0].capture?.reward ?? 0f),
-                secondReward = result.SecondReward + metrics.Players[1].firstDamageReward + metrics.Players[1].recognitionReward + metrics.Players[1].zonePenalty + (metrics.Players[1].capture?.reward ?? 0f),
-                players = metrics.Players, shots = shots.Shots.ToArray()
+                secondReward = captureOnly ? 0f : result.SecondReward + metrics.Players[1].firstDamageReward + metrics.Players[1].recognitionReward + metrics.Players[1].zonePenalty + (metrics.Players[1].capture?.reward ?? 0f),
+                players = captureOnly ? new[] { metrics.Players[0] } : metrics.Players, shots = shots.Shots.ToArray()
             };
             File.AppendAllText(recordsPath, JsonUtility.ToJson(record) + "\n");
             if (!evaluationModel || result.Outcome == DuelOutcome.Aborted) return;
@@ -458,11 +512,12 @@ namespace Reinforce.LearningIntegration
             if (search)
                 evaluationStatus = $"A | {CompletedRounds}/20 | Found + fired {successes} | No engagement {noEngagementRounds} | W {wins} L {losses} D {CompletedRounds - wins - losses}";
             if (useCapturePoint) evaluationStatus += $" | Flag {captureArrivals}/{CompletedRounds}";
+            if (captureOnly) evaluationStatus = $"Capture | {CompletedRounds}/20 | Reached {wins} | Failed {losses}";
             if (CompletedRounds == EvaluationRounds)
             {
                 IsReady = false;
                 Time.timeScale = 1;
-                evaluationStatus += search ? " | Compare with baseline" : successes >= 8 ? " | PASS" : " | FAIL";
+                evaluationStatus += captureOnly ? (wins >= 16 ? " | PASS" : " | FAIL") : search ? " | Compare with baseline" : successes >= 8 ? " | PASS" : " | FAIL";
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(recordsPath), "evaluation.txt"), evaluationStatus);
                 Debug.Log(evaluationStatus + "\n" + recordsPath);
             }
@@ -472,7 +527,7 @@ namespace Reinforce.LearningIntegration
         {
             if (!evaluationModel) return;
             GUILayout.BeginArea(new Rect(10, Screen.height - 110, Screen.width - 20, 105), GUI.skin.box);
-            GUILayout.Label($"A {evaluationModel.name}   B {opponentB.name}");
+            GUILayout.Label(captureOnly ? $"Capture {evaluationModel.name}" : $"A {evaluationModel.name}   B {opponentB.name}");
             GUILayout.Label(string.IsNullOrEmpty(Failure) ? evaluationStatus : Failure);
             if (IsReady && GUILayout.Button(Time.timeScale > 1 ? "Watch at 1x" : "Evaluate at 20x", GUILayout.Width(150)))
                 Time.timeScale = Time.timeScale > 1 ? 1 : 20;
@@ -491,6 +546,7 @@ namespace Reinforce.LearningIntegration
                     "OutdoorArenaLearning_Combat" => ArchiveStage.Combat,
                     "OutdoorArenaLearning_Search" => ArchiveStage.Search,
                     "OutdoorArenaLearning_Final" => ArchiveStage.Final,
+                    "OutdoorArenaLearning_Capture" => ArchiveStage.Capture,
                     _ => ArchiveStage.Off
                 };
             runId = Argument("--arena-run-id", string.IsNullOrEmpty(trainingRunId)
@@ -517,16 +573,18 @@ namespace Reinforce.LearningIntegration
                 runId = runId, sessionId = sessionId, schema = LearningSettings.Schema, seed = seed,
                 stage = archiveStage.ToString(), scene = gameObject.scene.path,
                 evaluationModel = evaluationModel ? evaluationModel.name : null,
-                rewardMode = useCapturePoint ? "search-flag-capture-v1" : search ? "search-recognition-damage" : combatRewards ? "combat-first-damage" : "standard",
+                rewardMode = captureOnly ? "capture-navigation-v1" : useCapturePoint ? "search-flag-capture-v1" : search ? "search-recognition-damage" : combatRewards ? "combat-first-damage" : "standard",
                 capturePointJson = useCapturePoint ? JsonUtility.ToJson(new CaptureManifest
                 {
                     center = captureFlag.position, radius = CapturePointRound.Radius,
                     approachLimit = CapturePointRound.ApproachLimit, entryReward = CapturePointRound.EntryReward,
-                    holdLimit = CapturePointRound.HoldLimit, holdPerSecond = CapturePointRound.HoldPerSecond
+                    holdLimit = CapturePointRound.HoldLimit, holdPerSecond = CapturePointRound.HoldPerSecond,
+                    timeLimitSeconds = captureOnly ? CapturePointRound.NavigationTimeLimit : DuelEpisode.TimeLimitSeconds,
+                    successOnEntry = captureOnly
                 }) : null,
 #if UNITY_EDITOR
                 modelA = evaluationModel ? UnityEditor.AssetDatabase.GetAssetPath(evaluationModel) : null,
-                modelB = evaluationModel ? UnityEditor.AssetDatabase.GetAssetPath(opponentB) : null,
+                modelB = evaluationModel && !captureOnly ? UnityEditor.AssetDatabase.GetAssetPath(opponentB) : null,
 #endif
                 unity = Application.unityVersion, mapId = environment.MapId, mapVersion = environment.MapVersion,
                 spawnLayoutId = environment.SpawnLayoutId, settingsJson = JsonUtility.ToJson(settings),
@@ -585,6 +643,8 @@ namespace Reinforce.LearningIntegration
         {
             public Vector3 center;
             public float radius, approachLimit, entryReward, holdLimit, holdPerSecond;
+            public float timeLimitSeconds;
+            public bool successOnEntry;
         }
         private static void SaveEnvironment(string directory)
         {
@@ -616,6 +676,7 @@ namespace Reinforce.LearningIntegration
             public float minimumSeparationMeters;
             public bool swapped;
             public bool captureEnabled;
+            public bool captureOnly, captureSuccess;
             public Pose[] starts;
             public double[] firstRecognitionSeconds;
             public float seconds, firstReward, secondReward;

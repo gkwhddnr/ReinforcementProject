@@ -20,6 +20,9 @@ namespace Reinforce.LearningIntegration.Editor
         [MenuItem("Tools/Reinforcement/Evaluate Search A vs B (20 rounds)")]
         public static void EvaluateSearch() => Evaluate("Search");
 
+        [MenuItem("Tools/Reinforcement/Evaluate Capture (20 rounds)")]
+        public static void EvaluateCapture() => Evaluate("Capture");
+
         private static void Evaluate(string stage)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode ||
@@ -29,7 +32,7 @@ namespace Reinforce.LearningIntegration.Editor
             if (!session) throw new System.InvalidOperationException("The evaluation scene has no learning session.");
             var serialized = new SerializedObject(session);
             var candidate = serialized.FindProperty("candidateA");
-            string modelStage = serialized.FindProperty("useCapturePoint").boolValue ? stage + "-capture" : stage;
+            string modelStage = stage == "Search" && serialized.FindProperty("useCapturePoint").boolValue ? stage + "-capture" : stage;
             if (!candidate.objectReferenceValue)
             {
                 string path = FindLatestEvaluationModelPath("Assets/김현석/PresentationArchives/Trainer", modelStage);
@@ -104,9 +107,9 @@ namespace Reinforce.LearningIntegration.Editor
         {
             string stage = System.Array.Find(System.Environment.GetCommandLineArgs(), a => a.StartsWith("--arena-stage="))?.Substring(14);
             if (stage == null) CreateOrOpen();
-            else if (stage == "Combat" || stage == "Search" || stage == "Final")
+            else if (stage == "Combat" || stage == "Search" || stage == "Final" || stage == "Capture")
                 EditorSceneManager.OpenScene(ScenePath.Replace(".unity", "_" + stage + ".unity"));
-            else throw new System.ArgumentException("arena-stage must be Combat, Search, or Final.");
+            else throw new System.ArgumentException("arena-stage must be Combat, Search, Final, or Capture.");
             EditorApplication.isPlaying = true;
         }
 

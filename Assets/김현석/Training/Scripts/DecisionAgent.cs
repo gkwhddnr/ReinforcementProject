@@ -24,6 +24,7 @@ namespace Reinforce.Training
         private bool episodeBegun;
 
         public bool IsRunning { get; private set; }
+        public bool AllowFire { get; set; } = true;
         public int EpisodeId { get; private set; }
         public int DecisionPeriod { get => decisionPeriod; set => decisionPeriod = Mathf.Clamp(value, 1, 20); }
 
@@ -127,7 +128,12 @@ namespace Reinforce.Training
             }
 
             var discrete = actions.DiscreteActions;
-            bridge.ApplyAction(new DecisionAction(discrete[0], discrete[1], discrete[2], discrete[3]));
+            bridge.ApplyAction(new DecisionAction(discrete[0], discrete[1], AllowFire ? discrete[2] : 0, discrete[3]));
+        }
+
+        public override void WriteDiscreteActionMask(IDiscreteActionMask actionMask)
+        {
+            if (!AllowFire) actionMask.SetActionEnabled(2, 1, false);
         }
 
         public void SetHeuristicAction(int movement, int rotation, int fire, int movementMode = 0)

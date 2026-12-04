@@ -24,6 +24,7 @@ def summarize(rounds):
                 zone_damage_sum=0.0, outside_zone_sum=0.0, zone_deaths=0,
                 engagements=0, cover_engagements=0, no_engagement_rounds=0, first_times=[],
                 capture_rounds=0, capture_arrivals=0, capture_started_inside_rounds=0, capture_reward_sum=0.0,
+                capture_lesson_rounds=0, capture_lesson_successes=0,
                 capture_inside_sum=0.0, capture_solo_sum=0.0, capture_contested_sum=0.0, capture_first_times=[]))
             row["rounds"] += 1
             row["wins"] += record["outcome"] == ("FirstWins" if index == 0 else "SecondWins")
@@ -34,6 +35,9 @@ def summarize(rounds):
             row["zone_damage_sum"] += player.get("zoneDamageReceived", 0)
             row["outside_zone_sum"] += player.get("outsideZoneSeconds", 0)
             row["zone_deaths"] += bool(player.get("killedByZone", False))
+            if record.get("captureOnly", False):
+                row["capture_lesson_rounds"] += 1
+                row["capture_lesson_successes"] += bool(record["captureSuccess"])
             if record.get("captureEnabled", False):
                 capture = player["capture"]
                 row["capture_rounds"] += 1
@@ -64,6 +68,8 @@ def summarize(rounds):
         times = row.pop("first_times")
         row["median_first_engagement_seconds"] = statistics.median(times) if times else None
         captures = row["capture_rounds"]
+        lessons = row["capture_lesson_rounds"]
+        row["capture_lesson_success_rate"] = row["capture_lesson_successes"] / lessons if lessons else None
         row["capture_arrival_rate"] = row["capture_arrivals"] / captures if captures else None
         for metric in ("reward", "inside", "solo", "contested"):
             total = row.pop(f"capture_{metric}_sum")

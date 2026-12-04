@@ -18,6 +18,7 @@ namespace Reinforce.Training
         public const float EntryReward = 0.1f;
         public const float HoldLimit = 0.2f;
         public const float HoldPerSecond = 0.01f;
+        public const float NavigationTimeLimit = 60f;
         public readonly CapturePointPlayer[] Players = { new CapturePointPlayer(), new CapturePointPlayer() };
         private readonly float[] initialGap, bestGap;
 
@@ -81,6 +82,14 @@ namespace Reinforce.Training
         {
             if (!float.IsFinite(distance) || distance < 0f)
                 throw new ArgumentOutOfRangeException(nameof(distance));
+        }
+
+        public static DuelOutcome NavigationOutcome(bool alive, bool reachedFlag, double elapsed)
+        {
+            if (!double.IsFinite(elapsed) || elapsed < 0d) throw new ArgumentOutOfRangeException(nameof(elapsed));
+            if (!alive || elapsed > NavigationTimeLimit + 0.00001d) return DuelOutcome.SecondWins;
+            if (reachedFlag) return DuelOutcome.FirstWins;
+            return elapsed + 0.00001d >= NavigationTimeLimit ? DuelOutcome.SecondWins : DuelOutcome.None;
         }
     }
 }

@@ -29,7 +29,7 @@ Unity는 실제 게임의 물리·피해·관측·보상 판정·경기 관리�
 
 ## 관측과 행동: duel-v3-21-5323-zone
 
-현재 Search는 중앙 깃발 점령 보조 목표를 사용한다. 관측 규격은 그대로 유지하며, 깃발과 자기장 중심의 X/Z 일치를 검사한다. 보상·점령 반경·완화된 자기장·서버 실행·평가 절차는 [CAPTURE_TRAINING.md](CAPTURE_TRAINING.md)를 따른다.
+현재는 [CAPTURE_LESSON.md](CAPTURE_LESSON.md)의 전용 Capture 씬에서 깃발 도달을 먼저 학습한다. Search는 중앙 깃발 점령 보조 목표를 사용한다. 관측 규격은 그대로 유지하며, 깃발과 자기장 중심의 X/Z 일치를 검사한다. 보상·점령 반경·완화된 자기장·서버 실행·평가 절차는 [CAPTURE_TRAINING.md](CAPTURE_TRAINING.md)를 따른다.
 
 | 관측 인덱스 | 값 |
 | --- | --- |

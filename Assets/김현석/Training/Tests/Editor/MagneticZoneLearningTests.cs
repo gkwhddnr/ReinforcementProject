@@ -188,6 +188,52 @@ namespace Reinforce.Training.Tests
             yield return new ExitPlayMode();
         }
 
+        [UnityTest]
+        public IEnumerator CaptureLessonExposesFlagDirectionAndEndsOnArrivalWithoutCombat()
+        {
+            yield return new EnterPlayMode();
+            SceneManager.sceneLoaded += ConfigureOffline;
+            try
+            {
+                yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
+                    "Assets/김현석/Training/Scenes/OutdoorArenaLearning_Capture.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            }
+            finally { SceneManager.sceneLoaded -= ConfigureOffline; }
+            var session = (Component)UnityEngine.Object.FindFirstObjectByType(SessionType);
+            double deadline = EditorApplication.timeSinceStartup + 10;
+            while (!Read<bool>(session, "IsReady") && Read<string>(session, "Failure") == null && EditorApplication.timeSinceStartup < deadline)
+                yield return null;
+            Assert.IsTrue(Read<bool>(session, "IsReady"), Read<string>(session, "Failure"));
+            var first = Read<DecisionAgent>(session, "FirstAgent");
+            var second = Read<DecisionAgent>(session, "SecondAgent");
+            Assert.IsFalse(first.AllowFire);
+            Assert.AreEqual(Unity.MLAgents.Policies.BehaviorType.HeuristicOnly,
+                second.GetComponent<Unity.MLAgents.Policies.BehaviorParameters>().BehaviorType);
+            Assert.IsTrue(first.GetComponent<LearningBridge>().TryReadObservation(out var frame));
+            Assert.IsTrue(frame.ZoneEnabled);
+            var observations = new float[Reinforce.Decision.ObservationFrame.Size];
+            frame.WriteTo(observations);
+            Assert.Greater(Mathf.Abs(observations[14]) + Mathf.Abs(observations[15]), 0f);
+            Assert.IsFalse(frame.HasTarget);
+            Assert.IsFalse(frame.CanFire);
+            var zone = session.GetComponent(ZoneType);
+            Assert.IsTrue(Read<bool>(zone, "IsCompleted"));
+            first.transform.position = Read<Vector3>(zone, "ZoneCenter") + new Vector3(5f, 5f, 0f);
+            Call(session, "StepSimulation");
+            Assert.AreEqual(1, Read<int>(session, "CompletedRounds"));
+            var metrics = Read<DuelMetrics>(session, "Metrics");
+            Assert.GreaterOrEqual(metrics.Players[0].capture.firstEntrySeconds, 0f);
+            Assert.AreEqual(0, metrics.Players[0].shots);
+            Assert.AreEqual(0f, metrics.Players[0].zoneDamageReceived);
+            string records = Read<string>(session, "RecordsPath");
+            Assert.That(File.ReadAllText(records), Does.Contain("\"captureSuccess\":true"));
+            Assert.That(File.ReadAllText(Path.Combine(Path.GetDirectoryName(records), "manifest.json")), Does.Contain("capture-navigation-v1"));
+            Call(session, "StepSimulation");
+            Assert.AreEqual(2, Read<int>(session, "EpisodeId"));
+            Assert.AreEqual(-1f, metrics.Players[0].capture.firstEntrySeconds);
+            yield return new ExitPlayMode();
+        }
+
         private static void ConfigureOffline(Scene scene, LoadSceneMode mode)
         {
             var session = UnityEngine.Object.FindFirstObjectByType(SessionType);

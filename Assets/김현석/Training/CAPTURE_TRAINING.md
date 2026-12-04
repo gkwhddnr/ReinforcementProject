@@ -1,5 +1,7 @@
 # 중앙 깃발 점령 보조 학습
 
+깃발 도달부터 학습하는 별도 `OutdoorArenaLearning_Capture` 씬을 추가했다. **현재 권장 순서는 [CAPTURE_LESSON.md](CAPTURE_LESSON.md)의 Capture 기초 학습·평가 → 이 문서의 점령 Search다.** 아래 명령은 Search를 직접 시작할 때의 기록이며, Capture에서 이어올 때는 새 실행 ID `zone-v3-search-capture-002`와 `--initialize-from=zone-v3-capture-001`을 사용한다.
+
 현재 `OutdoorArenaLearning_Search`는 기존 `Center Flag`를 중심으로 수평 반경 10m를 점령지로 사용한다. 기존 깃발 Transform을 직접 참조하며 다른 담당자의 깃발·지형 코드는 수정하지 않는다.
 
 ## 규칙과 관측

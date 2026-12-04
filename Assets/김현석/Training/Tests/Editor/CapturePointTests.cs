@@ -65,6 +65,18 @@ namespace Reinforce.Training.Tests
         }
 
         [Test]
+        public void NavigationLessonRequiresArrivalAndFailsAtTimeoutOrDeath()
+        {
+            Assert.AreEqual(DuelOutcome.None, CapturePointRound.NavigationOutcome(true, false, 59));
+            Assert.AreEqual(DuelOutcome.FirstWins, CapturePointRound.NavigationOutcome(true, true, 2));
+            Assert.AreEqual(DuelOutcome.FirstWins, CapturePointRound.NavigationOutcome(true, true, 60));
+            Assert.AreEqual(DuelOutcome.SecondWins, CapturePointRound.NavigationOutcome(true, false, 60));
+            Assert.AreEqual(DuelOutcome.SecondWins, CapturePointRound.NavigationOutcome(true, true, 61));
+            Assert.AreEqual(DuelOutcome.SecondWins, CapturePointRound.NavigationOutcome(false, true, 2));
+            Assert.Throws<ArgumentOutOfRangeException>(() => CapturePointRound.NavigationOutcome(true, false, double.NaN));
+        }
+
+        [Test]
         public void InvalidInputsAreRejectedBeforeEitherPlayerChanges()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new CapturePointRound(float.NaN, 20f));

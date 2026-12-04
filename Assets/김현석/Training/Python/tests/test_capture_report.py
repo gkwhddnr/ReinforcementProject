@@ -37,3 +37,17 @@ def test_capture_metrics_exclude_aborts_and_legacy_rounds_from_capture_denominat
     assert summarize([legacy])["by_actor"]["1"]["capture_arrival_rate"] is None
     round_["players"][0]["capture"]["startedInside"] = True
     assert summarize([round_])["by_actor"]["1"]["capture_started_inside_rounds"] == 1
+
+
+def test_navigation_success_is_separate_from_search_capture_arrivals():
+    player = dict(actorId=1, survivalSeconds=8, damageDealt=0, damageReceived=0,
+                  engagements=0, coverEngagements=0, firstEngagementSeconds=-1)
+    success = dict(runId="lesson", sessionId="one", episodeId=1, outcome="FirstWins",
+                   captureOnly=True, captureSuccess=True, players=[player])
+    failure = dict(success, episodeId=2, outcome="SecondWins", captureSuccess=False)
+    search = dict(success, episodeId=3, captureOnly=False)
+    row = summarize([success, failure, search])["by_actor"]["1"]
+    assert row["rounds"] == 3
+    assert row["capture_lesson_rounds"] == 2
+    assert row["capture_lesson_successes"] == 1
+    assert row["capture_lesson_success_rate"] == 0.5

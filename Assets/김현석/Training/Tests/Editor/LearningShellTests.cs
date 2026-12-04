@@ -277,6 +277,29 @@ namespace Reinforce.Training.Tests
             yield return new ExitPlayMode();
         }
 
+        [Test]
+        public void CaptureFireMaskDisablesOnlyFireAndOtherStagesKeepActions()
+        {
+            var agent = CreateAgent(out _);
+            var mask = new RecordingActionMask();
+            agent.WriteDiscreteActionMask(mask);
+            Assert.AreEqual(0, mask.Calls);
+            agent.AllowFire = false;
+            agent.WriteDiscreteActionMask(mask);
+            Assert.AreEqual(1, mask.Calls);
+            Assert.AreEqual(2, mask.Branch);
+            Assert.AreEqual(1, mask.Action);
+            Assert.IsFalse(mask.Enabled);
+        }
+
+        private sealed class RecordingActionMask : IDiscreteActionMask
+        {
+            public int Calls, Branch, Action;
+            public bool Enabled;
+            public void SetActionEnabled(int branch, int actionIndex, bool isEnabled)
+            { Calls++; Branch = branch; Action = actionIndex; Enabled = isEnabled; }
+        }
+
         private DecisionAgent CreateAgent(out StubLearningBridge bridge)
         {
             GameObject item = CreateObject("Agent");

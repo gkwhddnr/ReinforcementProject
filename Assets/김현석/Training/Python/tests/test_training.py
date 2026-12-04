@@ -69,6 +69,14 @@ def test_preflight_distinguishes_draws_from_interrupted_terminals():
         completed_terminals(terminal)
 
 
+def test_capture_rejects_opponent_team_before_constructing_a_policy():
+    from types import SimpleNamespace
+    trainer = SimpleNamespace(trainer_settings=SimpleNamespace(self_play=None))
+    opponent = BehaviorIdentifiers.from_name_behavior_id("DuelPPO?team=1")
+    with pytest.raises(ValueError, match="only Team 0"):
+        ArenaPPOTrainer.create_policy(trainer, opponent, specification())
+
+
 def test_schema_and_hidden_information_are_rejected():
     validate_spec(specification())
     for size in (13, 20):

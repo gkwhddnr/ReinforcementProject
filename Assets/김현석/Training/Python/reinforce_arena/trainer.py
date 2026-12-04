@@ -32,6 +32,8 @@ class ArenaPPOTrainer(PPOTrainer):
 
     def create_policy(self, parsed_behavior_id, behavior_spec):
         validate_spec(behavior_spec)
+        if self.trainer_settings.self_play is None and parsed_behavior_id.team_id != 0:
+            raise ValueError("Capture without self-play expects only Team 0. Open OutdoorArenaLearning_Capture.")
         network = self.trainer_settings.network_settings
         if network.hidden_units != 128 or network.num_layers != 2 or network.memory is not None:
             raise ValueError("The agreed model is FC128/ReLU/FC128/ReLU without recurrent memory")

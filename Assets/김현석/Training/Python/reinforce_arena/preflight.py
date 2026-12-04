@@ -52,7 +52,7 @@ def main():
     parser.add_argument("--env", required=True, help="Unity player or Editor (use the .app path on macOS)")
     parser.add_argument("--project", type=Path, help="Project root when launching the Editor")
     parser.add_argument("--config", type=Path, default=Path(__file__).resolve().parents[2] / "Data/duel-ppo.yaml")
-    parser.add_argument("--stage", choices=("Combat", "Search", "Final"), default="Search")
+    parser.add_argument("--stage", choices=("Combat", "Search", "Final", "Capture"), default="Search")
     parser.add_argument("--rounds", type=int, default=2)
     parser.add_argument("--max-decisions", type=int, default=15000)
     parser.add_argument("--seed", type=int, default=42)
@@ -83,7 +83,8 @@ def main():
     environment = UnityEnvironment(file_name=args.env, seed=args.seed, no_graphics=True,
                                    base_port=args.port, timeout_wait=120, side_channels=[channel], additional_args=extra)
     policies, before = {}, {}
-    completed = {0: 0, 1: 0}
+    expected_teams = {0} if args.stage == "Capture" else {0, 1}
+    completed = {team: 0 for team in expected_teams}
     interrupted = 0
     teams = set()
     seen_crouch = seen_movement = False
@@ -116,9 +117,9 @@ def main():
             environment.step()
         else:
             raise RuntimeError("Preflight budget ended before enough rounds completed")
-        if teams != {0, 1}:
-            raise AssertionError(f"Expected opposing Team IDs 0 and 1, got {teams}")
-        if not seen_crouch or not seen_movement:
+        if teams != expected_teams:
+            raise AssertionError(f"Expected Team IDs {expected_teams}, got {teams}")
+        if not seen_movement or (args.stage != "Capture" and not seen_crouch):
             raise AssertionError("No actual crouching or movement was observed after policy actions")
         for name, policy in policies.items():
             if fingerprint(policy) != before[name]:

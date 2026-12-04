@@ -13,17 +13,19 @@ namespace Reinforce.LearningIntegration
         private ArenaEnvironment arena;
         private LearningSettings settings;
         private ArenaMagneticZone zone;
+        private bool navigationOnly;
         private DecisionAction action;
         public DecisionAction LastAction => action;
         public override bool IsReady => combatant && arena && arena.IsReady && settings &&
             combatant.LearningControlled && combatant.IsMovementReady && combatant.IsWeaponReady;
 
-        public void Configure(PlayerCombatIntegration source, ArenaEnvironment environment, LearningSettings configuration)
+        public void Configure(PlayerCombatIntegration source, ArenaEnvironment environment, LearningSettings configuration, bool onlyNavigation)
         {
             combatant = source;
             arena = environment;
             zone = environment.GetComponent<ArenaMagneticZone>();
             settings = configuration;
+            navigationOnly = onlyNavigation;
         }
 
         public override bool TryReadObservation(out ObservationFrame frame)
@@ -40,7 +42,7 @@ namespace Reinforce.LearningIntegration
                 if (ArenaCoverQuery.TryGetOccluder(gameObject.scene, origin, origin + direction * settings.coverSensorRange,
                     out _, out var hit)) distances[i] = hit.distance;
             }
-            bool visible = combatant.HasTarget && combatant.Weapon.Target.Alive;
+            bool visible = !navigationOnly && combatant.HasTarget && combatant.Weapon.Target.Alive;
             frame = new ObservationFrame
             {
                 Health = combatant.Actor.Health, MaximumHealth = combatant.Actor.MaxHealth,
@@ -50,7 +52,7 @@ namespace Reinforce.LearningIntegration
                 TargetLocalPosition = visible ? combatant.transform.InverseTransformPoint(combatant.TargetAimPoint) : Vector3.zero,
                 DetectionRange = combatant.MaxDetectionRange,
                 IsCrouching = combatant.Posture == PostureState.Crouching,
-                CanFire = combatant.CanFire, CurrentAccuracy = combatant.CurrentAccuracy,
+                CanFire = !navigationOnly && combatant.CanFire, CurrentAccuracy = combatant.CurrentAccuracy,
                 ZoneEnabled = zone && zone.ZoneEnabled,
                 ZoneLocalCenter = zone ? combatant.transform.InverseTransformDirection(zone.ZoneCenter - combatant.transform.position) : Vector3.zero,
                 ZoneInitialRadius = zone ? zone.InitialRadius : 0f,
