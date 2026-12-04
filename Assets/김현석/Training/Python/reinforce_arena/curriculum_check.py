@@ -43,7 +43,8 @@ def read_evaluation(directory, stage):
         if not isinstance(entry, (int, float)) or not math.isfinite(entry) or entry < -1:
             raise ValueError("Invalid first entry time")
     metrics = dict(rounds=len(completed), damaging_rounds=sum(p["damageDealt"] > 0 for p in players),
-                   arrivals=sum((p.get("capture") or {}).get("firstEntrySeconds", -1) >= 0 for p in players),
+                   arrivals=sum((p.get("capture") or {}).get("firstEntrySeconds", -1) >= 0 and
+                                (stage != "search" or not (p.get("capture") or {}).get("startedInside", False)) for p in players),
                    zone_deaths=sum(bool(p.get("killedByZone")) for p in players),
                    mean_zone_damage=sum(p.get("zoneDamageReceived", 0) for p in players) / expected,
                    mean_outside_seconds=sum(p.get("outsideZoneSeconds", 0) for p in players) / expected)

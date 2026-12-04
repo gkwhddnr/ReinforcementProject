@@ -50,29 +50,6 @@ namespace Reinforce.LearningIntegration
         private readonly double[] travelMeters = new double[2];
         private float minimumSeparationMeters;
 
-        private sealed class SearchProgress
-        {
-            public int Tier, Rounds, Found, Fired, Captured;
-            private readonly bool requireCapture;
-            private readonly bool[] found = new bool[10], fired = new bool[10];
-            private readonly bool[] captured = new bool[10];
-            public SearchProgress(int tier, bool captureRequired) { Tier = tier; requireCapture = captureRequired; }
-            public bool CanAdvance => Tier < 3 && Rounds >= 10 && Found >= 7 && Fired >= 5 && (!requireCapture || Captured >= 7);
-
-            public void Record(bool recognized, bool shot, bool reachedFlag)
-            {
-                int slot = Rounds++ % 10;
-                if (found[slot]) Found--;
-                if (fired[slot]) Fired--;
-                if (captured[slot]) Captured--;
-                found[slot] = recognized;
-                fired[slot] = shot;
-                captured[slot] = reachedFlag;
-                if (recognized) Found++;
-                if (shot) Fired++;
-                if (reachedFlag) Captured++;
-            }
-        }
         private int EvaluationRounds => curriculumStage != CurriculumStage.Legacy
             ? LearningCurriculum.EvaluationRounds(curriculumStage) : search || captureOnly ? 20 : 10;
         private int noShotRounds;
@@ -318,7 +295,8 @@ namespace Reinforce.LearningIntegration
                 {
                     var reward = captureRound.Step(HorizontalDistance(combatants[0].transform.position, captureFlag.position),
                         HorizontalDistance(combatants[1].transform.position, captureFlag.position),
-                        combatants[0].Actor.Alive, combatants[1].Actor.Alive, Time.fixedDeltaTime, (float)time, settings.enableBonuses);
+                        combatants[0].Actor.Alive, combatants[1].Actor.Alive, Time.fixedDeltaTime, (float)time, settings.enableBonuses,
+                        combatants[0].HasTarget, combatants[1].HasTarget);
                     agents[0].AddReward(reward.First);
                     agents[1].AddReward(reward.Second);
                 }
@@ -395,7 +373,7 @@ namespace Reinforce.LearningIntegration
             captureRound = useCapturePoint ? new CapturePointRound(
                 HorizontalDistance(previousPositions[0], captureFlag.position),
                 HorizontalDistance(previousPositions[1], captureFlag.position),
-                curriculumStage == CurriculumStage.CaptureFlat) : null;
+                curriculumStage == CurriculumStage.CaptureFlat, curriculumStage == CurriculumStage.Search) : null;
             if (captureRound != null)
                 for (int i = 0; i < 2; i++) metrics.Players[i].capture = captureRound.Players[i];
             if (!match.StartMatch()) throw new InvalidOperationException("Learning participants could not start.");
@@ -462,22 +440,13 @@ namespace Reinforce.LearningIntegration
             }
             else
             {
-                int offset = seed & 0xffff;
-                progress ??= new SearchProgress(Mathf.Clamp(startingSearchTier, 1, 3), useCapturePoint);
+                progress ??= new SearchProgress(Mathf.Clamp(startingSearchTier, 1, 3), useCapturePoint, curriculumStage == CurriculumStage.Search);
                 if (progress.CanAdvance)
                 {
-                    progress = new SearchProgress(progress.Tier + 1, useCapturePoint);
+                    progress = new SearchProgress(progress.Tier + 1, useCapturePoint, curriculumStage == CurriculumStage.Search);
                     Debug.Log($"Search advanced to tier {progress.Tier}");
                 }
-                // Validated pairs at 80.5m, 93.6–97.8m, and 110.4–118.8m.
-                (int start, int count) = progress.Tier switch
-                {
-                    1 => (0, 6),
-                    2 => (9, 2),
-                    _ => (13, 3)
-                };
-                layout = start + (offset + progress.Rounds) % count;
-                swapped = progress.Rounds / count % 2 == 1;
+                layout = progress.SelectLayout(seed, out swapped);
             }
             Vector3 a = searchPositions[2 * layout + (swapped ? 1 : 0)];
             Vector3 b = searchPositions[2 * layout + (swapped ? 0 : 1)];
@@ -531,7 +500,9 @@ namespace Reinforce.LearningIntegration
             if (result.Outcome != DuelOutcome.Aborted) CompletedRounds++;
             if (progress != null && result.Outcome != DuelOutcome.Aborted)
                 progress.Record(firstRecognitionSeconds[0] >= 0, metrics.Players[0].shots > 0,
-                    metrics.Players[0].capture != null && metrics.Players[0].capture.firstEntrySeconds >= 0);
+                    metrics.Players[0].capture != null && (curriculumStage == CurriculumStage.Search
+                        ? metrics.Players[0].capture.ReachedFromOutside : metrics.Players[0].capture.firstEntrySeconds >= 0),
+                    metrics.Players[0].damageDealt > 0f);
             var record = new RoundRecord
             {
                 runId = runId, sessionId = sessionId, episodeId = result.EpisodeId,
@@ -539,12 +510,14 @@ namespace Reinforce.LearningIntegration
                 searchLayout = layout, swapped = swapped,
                 captureEnabled = useCapturePoint,
                 captureOnly = captureOnly,
+                searchCenterProgress = curriculumStage == CurriculumStage.Search,
                 captureSuccess = captureOnly && result.Outcome == DuelOutcome.FirstWins,
                 captureTier = captureTier,
                 searchTier = progress?.Tier ?? 0,
-                windowRounds = Math.Min(progress?.Rounds ?? 0, 10),
+                windowRounds = progress?.WindowRounds ?? 0,
                 recognizedRounds = progress?.Found ?? 0, firedRounds = progress?.Fired ?? 0,
                 capturedRounds = progress?.Captured ?? 0,
+                damagingWindowRounds = progress?.Damaging ?? 0,
                 travelMeters = search || captureOnly ? travelMeters : null,
                 minimumSeparationMeters = search ? minimumSeparationMeters : -1,
                 firstRecognitionSeconds = firstRecognitionSeconds,
@@ -562,7 +535,8 @@ namespace Reinforce.LearningIntegration
             var player = metrics.Players[0];
             if (player.damageDealt > 0f) damagingRounds++;
             if (player.killedByZone) zoneDeathRounds++;
-            if (player.capture != null && player.capture.firstEntrySeconds >= 0f) captureArrivals++;
+            if (player.capture != null && (curriculumStage == CurriculumStage.Search
+                ? player.capture.ReachedFromOutside : player.capture.firstEntrySeconds >= 0f)) captureArrivals++;
             if (player.shots == 0) noShotRounds++;
             if (player.engagements == 0) noEngagementRounds++;
             if (player.shots > 0 && (search ? firstRecognitionSeconds[0] > Time.fixedDeltaTime : player.damageDealt > 0)) successes++;
@@ -595,6 +569,9 @@ namespace Reinforce.LearningIntegration
             if (captureProgress != null)
                 GUI.Label(new Rect(10, 90, 750, 25), $"Flat Capture tier {captureProgress.Tier}/4 | Last {captureProgress.WindowRounds}/20: {captureProgress.Successes} reached | " +
                     (captureProgress.Tier < 4 ? "16/20 to advance" : "Final tier; run held-out evaluation after training"));
+            if (curriculumStage == CurriculumStage.Search && progress != null)
+                GUI.Label(new Rect(10, 90, 1000, 25), $"Search tier {progress.Tier}/3 | Rounds {progress.Rounds}/40 min | Last {progress.WindowRounds}/20: damage {progress.Damaging}, reached {progress.Captured} | " +
+                    (progress.Tier < 3 ? "14 each to advance" : "Final tier; evaluate after training"));
             if (useCapturePoint && captureFlag)
             {
                 string label = $"Yellow capture boundary: radius {CapturePointRound.Radius:0.#} m / diameter {2f * CapturePointRound.Radius:0.#} m";
@@ -656,13 +633,20 @@ namespace Reinforce.LearningIntegration
                 curriculumStage = curriculumStage.ToString(),
                 stage = archiveStage.ToString(), scene = gameObject.scene.path,
                 evaluationModel = evaluationModel ? evaluationModel.name : null,
-                rewardMode = curriculumStage == CurriculumStage.CaptureFlat ? FlatCaptureProgress.RewardVersion : captureOnly ? "capture-navigation-v1" : useCapturePoint ? "search-flag-capture-v1" : search ? "search-recognition-damage" : combatRewards ? "combat-first-damage" : "standard",
+                rewardMode = curriculumStage == CurriculumStage.Search ? SearchProgress.RewardVersion : curriculumStage == CurriculumStage.CaptureFlat ? FlatCaptureProgress.RewardVersion : captureOnly ? "capture-navigation-v1" : useCapturePoint ? "search-flag-capture-v1" : search ? "search-recognition-damage" : combatRewards ? "combat-first-damage" : "standard",
                 capturePointJson = useCapturePoint ? JsonUtility.ToJson(new CaptureManifest
                 {
                     center = captureFlag.position, radius = CapturePointRound.Radius,
-                    approachLimit = curriculumStage == CurriculumStage.CaptureFlat ? CapturePointRound.NavigationApproachLimit : CapturePointRound.ApproachLimit,
-                    timeCostPerSecond = curriculumStage == CurriculumStage.CaptureFlat ? CapturePointRound.NavigationTimeCostPerSecond : 0f,
-                    startingTier = curriculumStage == CurriculumStage.CaptureFlat && !evaluationModel ? startingCaptureTier : 0,
+                    approachLimit = curriculumStage == CurriculumStage.CaptureFlat || curriculumStage == CurriculumStage.Search
+                        ? CapturePointRound.NavigationApproachLimit : CapturePointRound.ApproachLimit,
+                    timeCostPerSecond = curriculumStage == CurriculumStage.CaptureFlat || curriculumStage == CurriculumStage.Search
+                        ? CapturePointRound.NavigationTimeCostPerSecond : 0f,
+                    pauseApproachWhenTargetVisible = curriculumStage == CurriculumStage.Search,
+                    trainingWindowRounds = curriculumStage == CurriculumStage.Search ? SearchProgress.WindowSize : 0,
+                    minimumTrainingRounds = curriculumStage == CurriculumStage.Search ? SearchProgress.MinimumRounds : 0,
+                    requiredDamageRounds = curriculumStage == CurriculumStage.Search ? SearchProgress.RequiredDamageRounds : 0,
+                    requiredArrivalRounds = curriculumStage == CurriculumStage.Search ? SearchProgress.RequiredArrivalRounds : 0,
+                    startingTier = evaluationModel ? 0 : curriculumStage == CurriculumStage.CaptureFlat ? startingCaptureTier : curriculumStage == CurriculumStage.Search ? startingSearchTier : 0,
                     entryReward = CapturePointRound.EntryReward,
                     holdLimit = CapturePointRound.HoldLimit, holdPerSecond = CapturePointRound.HoldPerSecond,
                     timeLimitSeconds = captureOnly ? CapturePointRound.NavigationTimeLimit : DuelEpisode.TimeLimitSeconds,
@@ -741,6 +725,8 @@ namespace Reinforce.LearningIntegration
             public int startingTier;
             public float timeLimitSeconds;
             public bool successOnEntry;
+            public bool pauseApproachWhenTargetVisible;
+            public int trainingWindowRounds, minimumTrainingRounds, requiredDamageRounds, requiredArrivalRounds;
         }
         private static void SaveEnvironment(string directory)
         {
@@ -768,12 +754,14 @@ namespace Reinforce.LearningIntegration
             public int episodeSeed;
             public int searchLayout;
             public int searchTier, windowRounds, recognizedRounds, firedRounds, capturedRounds;
+            public int damagingWindowRounds;
             public int captureTier;
             public double[] travelMeters;
             public float minimumSeparationMeters;
             public bool swapped;
             public bool captureEnabled;
             public bool captureOnly, captureSuccess;
+            public bool searchCenterProgress;
             public Pose[] starts;
             public double[] firstRecognitionSeconds;
             public float seconds, firstReward, secondReward;

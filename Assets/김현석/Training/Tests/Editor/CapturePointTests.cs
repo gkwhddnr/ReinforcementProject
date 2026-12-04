@@ -141,6 +141,52 @@ namespace Reinforce.Training.Tests
         }
 
         [Test]
+        public void SearchApproachPenalizesBacktrackingAndPausesDuringCombat()
+        {
+            var round = new CapturePointRound(30f, 60f, searchNavigation: true);
+            Assert.AreEqual(0.248f, round.Step(20f, 60f, true, false, 1f, 1f, true).First, 0.000001f);
+            Assert.AreEqual(-0.102f, round.Step(24f, 60f, true, false, 1f, 2f, true).First, 0.000001f);
+            Assert.AreEqual(0f, round.Step(30f, 60f, true, false, 1f, 3f, true, firstHasTarget: true).First);
+            Assert.AreEqual(-0.004f, round.Players[0].timePenalty, 0.000001f);
+            Assert.AreEqual(-0.002f, round.Step(30f, 60f, true, false, 1f, 4f, true).First, 0.000001f);
+            Assert.AreEqual(0.248f, round.Step(20f, 60f, true, false, 1f, 5f, true).First, 0.000001f);
+        }
+
+        [Test]
+        public void SearchApproachHasABudgetAndDisabledRewardsRemainZero()
+        {
+            Assert.Throws<ArgumentException>(() => new CapturePointRound(30f, 60f, true, true));
+            var round = new CapturePointRound(30f, 60f, searchNavigation: true);
+            for (int i = 0; i < 20; i++)
+            {
+                round.Step(20f, 60f, true, false, 1f, 2 * i + 1, true);
+                round.Step(30f, 60f, true, false, 1f, 2 * i + 2, true, firstHasTarget: true);
+            }
+            Assert.AreEqual(0.5f, round.Players[0].approachReward);
+            var disabled = new CapturePointRound(30f, 60f, searchNavigation: true);
+            Assert.AreEqual(0f, disabled.Step(20f, 60f, true, false, 1f, 1f, false).First);
+            Assert.AreEqual(0f, disabled.Players[0].timePenalty);
+            Assert.AreEqual(20f, disabled.Players[0].closestDistance);
+        }
+
+        [Test]
+        public void SearchArrivalRequiresStartingOutsideAndOtherPlayerKeepsOwnTargetGate()
+        {
+            var inside = new CapturePointRound(5f, 60f, searchNavigation: true);
+            inside.Step(5f, 60f, true, false, 1f, 1f, true);
+            Assert.IsFalse(inside.Players[0].ReachedFromOutside);
+            Assert.AreEqual(0f, inside.Players[0].entryReward);
+            Assert.AreEqual(0f, inside.Players[0].timePenalty);
+            var round = new CapturePointRound(30f, 30f, searchNavigation: true);
+            var step = round.Step(20f, 20f, true, true, 1f, 1f, true, firstHasTarget: true);
+            Assert.AreEqual(0f, step.First);
+            Assert.AreEqual(0.248f, step.Second, 0.000001f);
+            round.Step(10f, 20f, true, true, 1f, 2f, true);
+            Assert.IsTrue(round.Players[0].ReachedFromOutside);
+            Assert.AreEqual(0.1f, round.Players[0].entryReward);
+        }
+
+        [Test]
         public void InvalidInputsAreRejectedBeforeEitherPlayerChanges()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new CapturePointRound(float.NaN, 20f));

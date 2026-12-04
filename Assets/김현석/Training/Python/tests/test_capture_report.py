@@ -51,3 +51,20 @@ def test_navigation_success_is_separate_from_search_capture_arrivals():
     assert row["capture_lesson_rounds"] == 2
     assert row["capture_lesson_successes"] == 1
     assert row["capture_lesson_success_rate"] == 0.5
+
+
+def test_search_v2_report_excludes_spawn_inside_and_keeps_legacy_counts():
+    player = dict(actorId=1, survivalSeconds=10, damageDealt=0, damageReceived=0,
+                  engagements=0, coverEngagements=0, firstEngagementSeconds=-1,
+                  capture=dict(firstEntrySeconds=0.02, startedInside=True, insideSeconds=10,
+                               contestedSeconds=0, soloSeconds=10, reward=0.1))
+    record = dict(runId="search", sessionId="one", episodeId=1, outcome="Draw",
+                  captureEnabled=True, searchCenterProgress=True, players=[player])
+    row = summarize([record])["by_actor"]["1"]
+    assert row["capture_arrivals"] == 0
+    assert row["median_first_capture_seconds"] is None
+    record["players"][0]["capture"]["startedInside"] = False
+    assert summarize([record])["by_actor"]["1"]["capture_arrivals"] == 1
+    record["players"][0]["capture"]["startedInside"] = True
+    record.pop("searchCenterProgress")
+    assert summarize([record])["by_actor"]["1"]["capture_arrivals"] == 1

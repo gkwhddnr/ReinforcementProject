@@ -46,7 +46,7 @@ def summarize(rounds):
                 row["capture_inside_sum"] += capture["insideSeconds"]
                 row["capture_solo_sum"] += capture["soloSeconds"]
                 row["capture_contested_sum"] += capture["contestedSeconds"]
-                if capture["firstEntrySeconds"] >= 0:
+                if capture["firstEntrySeconds"] >= 0 and not (record.get("searchCenterProgress", False) and capture.get("startedInside", False)):
                     row["capture_arrivals"] += 1
                     row["capture_first_times"].append(capture["firstEntrySeconds"])
             row["engagements"] += player["engagements"]

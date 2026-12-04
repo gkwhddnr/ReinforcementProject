@@ -47,6 +47,18 @@ def test_zone_requires_matched_baseline_and_no_increase_in_zone_metrics(tmp_path
     assert not check("zone", main, regression, baseline)["passed"]
 
 
+def test_search_does_not_count_spawning_inside_as_arrival(tmp_path):
+    path = evaluation(tmp_path, "search", damaging=14, arrivals=20)
+    records = path / "rounds.jsonl"
+    rows = [json.loads(line) for line in records.read_text().splitlines()]
+    rows[0]["players"][0]["capture"]["startedInside"] = True
+    records.write_text("\n".join(json.dumps(row) for row in rows))
+    _, metrics = read_evaluation(path, "search")
+    assert metrics["arrivals"] == 19
+    regression = evaluation(tmp_path, "combat", damaging=8, opponent="curriculum-v3-combat-001")
+    assert check("search", path, regression)["passed"]
+
+
 def test_rejects_incomplete_duplicate_and_nonfinite_records(tmp_path):
     path = evaluation(tmp_path, "combat", damaging=8)
     assert check("combat", path)["passed"]
@@ -79,6 +91,11 @@ def test_five_configs_and_scenes_share_schema_and_match_stage_handshake():
         scene = root / f"Scenes/Curriculum_{number:02}_{name}.unity"
         text = scene.read_text()
         assert f"curriculumStage: {number}" in text
-        run_number = "002" if key == "capture-flat" else "001"
-        assert f"trainingRunId: curriculum-v3-{key}-{run_number}" in text
+        # Other scenes can retain user-entered evaluation run IDs.
+        if key == "search":
+            assert "trainingRunId: curriculum-v3-search-002" in text
+            assert "  candidateA: {fileID: 0}" in text
+            assert "  opponentB: {fileID: 0}" in text
+            assert settings["max_steps"] == 200000
+            assert settings["checkpoint_interval"] == 5000
         assert Path(str(scene) + ".meta").exists()

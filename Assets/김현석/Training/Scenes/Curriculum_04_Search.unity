@@ -11493,7 +11493,7 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: f61b5bb7a46f84369845be41821db9f7, type: 2}
   usePythonPolicy: 1
   curriculumStage: 4
-  candidateA: {fileID: 5022602860645237092, guid: c37e475a2a99daf45b318c27563fc809, type: 3}
+  candidateA: {fileID: 0}
   opponentB: {fileID: 0}
   capturePositions: []
   searchA: {fileID: 977237392}
@@ -11555,7 +11555,7 @@ MonoBehaviour:
   useCapturePoint: 1
   captureFlag: {fileID: 743633513}
   startingCaptureTier: 1
-  trainingRunId: curriculum-v3-search-001
+  trainingRunId: curriculum-v3-search-002
   archiveStage: 0
   automaticSimulation: 1
   startOfflineInEditor: 1
