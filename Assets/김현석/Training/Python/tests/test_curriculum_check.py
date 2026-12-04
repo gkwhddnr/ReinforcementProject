@@ -79,5 +79,6 @@ def test_five_configs_and_scenes_share_schema_and_match_stage_handshake():
         scene = root / f"Scenes/Curriculum_{number:02}_{name}.unity"
         text = scene.read_text()
         assert f"curriculumStage: {number}" in text
-        assert f"trainingRunId: curriculum-v3-{key}-001" in text
+        run_number = "002" if key == "capture-flat" else "001"
+        assert f"trainingRunId: curriculum-v3-{key}-{run_number}" in text
         assert Path(str(scene) + ".meta").exists()

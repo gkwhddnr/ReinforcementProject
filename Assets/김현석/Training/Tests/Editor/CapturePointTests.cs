@@ -77,6 +77,70 @@ namespace Reinforce.Training.Tests
         }
 
         [Test]
+        public void FlatNavigationRewardsProgressAndPenalizesBacktrackingAndWaiting()
+        {
+            var round = new CapturePointRound(12f, 60f, true);
+            Assert.AreEqual(0.248f, round.Step(11f, 60f, true, false, 1f, 1f, true).First, 0.000001f);
+            Assert.AreEqual(-0.252f, round.Step(12f, 60f, true, false, 1f, 2f, true).First, 0.000001f);
+            Assert.AreEqual(-0.002f, round.Step(12f, 60f, true, false, 1f, 3f, true).First, 0.000001f);
+            Assert.AreEqual(-0.006f, round.Players[0].reward, 0.000001f);
+            Assert.AreEqual(12f, round.Players[0].initialDistance);
+            Assert.AreEqual(11f, round.Players[0].closestDistance);
+            Assert.AreEqual(12f, round.Players[0].finalDistance);
+            round.Step(10.5f, 60f, true, false, 1f, 4f, true);
+            Assert.AreEqual(0.375f, round.Players[0].approachReward);
+            Assert.AreEqual(-1f, round.Players[0].firstEntrySeconds);
+            round.Step(10f, 60f, true, false, 1f, 5f, true);
+            Assert.AreEqual(0.5f, round.Players[0].approachReward);
+            Assert.AreEqual(5f, round.Players[0].firstEntrySeconds);
+            var failure = new CapturePointRound(40f, 60f, true);
+            failure.Step(10.1f, 60f, true, false, 60f, 60f, true);
+            Assert.Less(failure.Players[0].reward - 1f, 0f);
+        }
+
+        [Test]
+        public void FlatNavigationDisabledRewardsOnlyRecordDistancesAndArrival()
+        {
+            var round = new CapturePointRound(40f, 60f, true);
+            Assert.AreEqual(0f, round.Step(10f, 60f, true, false, 1f, 1f, false).First);
+            Assert.AreEqual(10f, round.Players[0].closestDistance);
+            Assert.AreEqual(0f, round.Players[0].timePenalty);
+            Assert.AreEqual(1f, round.Players[0].firstEntrySeconds);
+        }
+
+        [Test]
+        public void FlatCurriculumRequiresSuccessBeforeIncreasingDistanceAndHeadingDifficulty()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new FlatCaptureProgress(0));
+            var progress = new FlatCaptureProgress(1);
+            Assert.AreEqual(12f, progress.SpawnRadius);
+            Assert.AreEqual(0f, progress.YawOffset);
+            for (int i = 0; i < 20; i++) Assert.IsFalse(progress.Record(i < 15));
+            Assert.AreEqual(1, progress.Tier);
+            for (int i = 0; i < 15; i++) Assert.IsFalse(progress.Record(true));
+            Assert.IsTrue(progress.Record(true));
+            Assert.AreEqual(2, progress.Tier);
+            Assert.AreEqual(16f, progress.SpawnRadius);
+            Assert.AreEqual(0, progress.WindowRounds);
+            Assert.AreEqual(0, progress.Successes);
+            for (int i = 0; i < 20; i++) progress.Record(true);
+            Assert.AreEqual(3, progress.Tier);
+            Assert.AreEqual(25f, progress.SpawnRadius);
+            for (int i = 0; i < 20; i++) progress.Record(true);
+            Assert.AreEqual(4, progress.Tier);
+            var radii = new System.Collections.Generic.HashSet<float>();
+            var headings = new System.Collections.Generic.HashSet<float>();
+            for (int i = 0; i < 128; i++)
+            {
+                radii.Add(progress.SpawnRadius);
+                headings.Add(progress.YawOffset);
+                Assert.IsFalse(progress.Record(true));
+            }
+            CollectionAssert.AreEquivalent(new[] { 20f, 30f, 35f, 40f }, radii);
+            CollectionAssert.AreEquivalent(new[] { 0f, 90f, 180f, 270f }, headings);
+        }
+
+        [Test]
         public void InvalidInputsAreRejectedBeforeEitherPlayerChanges()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new CapturePointRound(float.NaN, 20f));

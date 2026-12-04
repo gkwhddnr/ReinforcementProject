@@ -9,6 +9,7 @@ namespace Reinforce.Training
         public float firstEntrySeconds = -1f;
         public double insideSeconds, contestedSeconds, soloSeconds;
         public float approachReward, entryReward, holdReward, reward;
+        public float initialDistance, closestDistance, finalDistance, timePenalty;
     }
 
     public sealed class CapturePointRound
@@ -19,15 +20,21 @@ namespace Reinforce.Training
         public const float HoldLimit = 0.2f;
         public const float HoldPerSecond = 0.01f;
         public const float NavigationTimeLimit = 60f;
+        public const float NavigationApproachLimit = 0.5f;
+        public const float NavigationTimeCostPerSecond = 0.002f;
         public readonly CapturePointPlayer[] Players = { new CapturePointPlayer(), new CapturePointPlayer() };
         private readonly float[] initialGap, bestGap;
+        private readonly bool denseNavigation;
 
-        public CapturePointRound(float firstDistance, float secondDistance)
+        public CapturePointRound(float firstDistance, float secondDistance, bool denseNavigation = false)
         {
             ValidateDistance(firstDistance);
             ValidateDistance(secondDistance);
             initialGap = new[] { Math.Max(0f, firstDistance - Radius), Math.Max(0f, secondDistance - Radius) };
             bestGap = (float[])initialGap.Clone();
+            this.denseNavigation = denseNavigation;
+            Players[0].initialDistance = Players[0].closestDistance = Players[0].finalDistance = firstDistance;
+            Players[1].initialDistance = Players[1].closestDistance = Players[1].finalDistance = secondDistance;
             Players[0].startedInside = firstDistance <= Radius;
             Players[1].startedInside = secondDistance <= Radius;
         }
@@ -52,11 +59,20 @@ namespace Reinforce.Training
             var player = Players[index];
             float previous = player.reward;
             float gap = Math.Max(0f, distance - Radius);
+            player.finalDistance = distance;
+            player.closestDistance = Math.Min(player.closestDistance, distance);
+            if (denseNavigation && rewardsEnabled)
+            {
+                // Signed distance progress cancels backtracking; a round trip cannot earn reward.
+                if (initialGap[index] > 0f)
+                    player.approachReward = NavigationApproachLimit * (1f - Math.Min(gap, initialGap[index]) / initialGap[index]);
+                player.timePenalty -= NavigationTimeCostPerSecond * dt;
+            }
             // Only a new closest distance earns approach reward; circling cannot farm it.
             if (gap < bestGap[index])
             {
                 bestGap[index] = gap;
-                if (rewardsEnabled && initialGap[index] > 0f)
+                if (!denseNavigation && rewardsEnabled && initialGap[index] > 0f)
                     player.approachReward = ApproachLimit * (1f - gap / initialGap[index]);
             }
             if (inside)
@@ -74,7 +90,7 @@ namespace Reinforce.Training
                     if (rewardsEnabled) player.holdReward = Math.Min(HoldLimit, player.holdReward + HoldPerSecond * dt);
                 }
             }
-            player.reward = player.approachReward + player.entryReward + player.holdReward;
+            player.reward = player.approachReward + player.entryReward + player.holdReward + player.timePenalty;
             return player.reward - previous;
         }
 

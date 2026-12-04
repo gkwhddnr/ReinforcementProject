@@ -42,6 +42,10 @@ namespace Reinforce.LearningIntegration
         private CapturePointRound captureRound;
         private CapturePointVisual captureVisual;
         private SearchProgress progress;
+        [Range(1, 4), Tooltip("Flat Capture training only. On resume, use the last captureTier from rounds.jsonl; the success window restarts.")]
+        [SerializeField] private int startingCaptureTier = 1;
+        private FlatCaptureProgress captureProgress;
+        private int captureTier;
         private readonly Vector3[] previousPositions = new Vector3[2];
         private readonly double[] travelMeters = new double[2];
         private float minimumSeparationMeters;
@@ -390,7 +394,8 @@ namespace Reinforce.LearningIntegration
             metrics.Begin(id, combatants[0].Actor.ActorId, combatants[1].Actor.ActorId);
             captureRound = useCapturePoint ? new CapturePointRound(
                 HorizontalDistance(previousPositions[0], captureFlag.position),
-                HorizontalDistance(previousPositions[1], captureFlag.position)) : null;
+                HorizontalDistance(previousPositions[1], captureFlag.position),
+                curriculumStage == CurriculumStage.CaptureFlat) : null;
             if (captureRound != null)
                 for (int i = 0; i < 2; i++) metrics.Players[i].capture = captureRound.Players[i];
             if (!match.StartMatch()) throw new InvalidOperationException("Learning participants could not start.");
@@ -424,6 +429,18 @@ namespace Reinforce.LearningIntegration
             layout = (evaluationModel ? CaptureTrainingSpawns : 0) + CompletedRounds % count;
             float yaw = evaluationModel ? CompletedRounds / count * 72f : CompletedRounds / count % 4 * 90f;
             Vector3 position = capturePositions[layout];
+            captureTier = 0;
+            if (curriculumStage == CurriculumStage.CaptureFlat)
+            {
+                captureTier = 4;
+                if (!evaluationModel)
+                {
+                    captureProgress ??= new FlatCaptureProgress(startingCaptureTier);
+                    captureTier = captureProgress.Tier;
+                    position = captureFlag.position + Vector3.ProjectOnPlane(position - captureFlag.position, Vector3.up).normalized * captureProgress.SpawnRadius;
+                    yaw = captureProgress.YawOffset;
+                }
+            }
             Vector3 towardFlag = Vector3.ProjectOnPlane(captureFlag.position - position, Vector3.up);
             if (towardFlag.magnitude <= CapturePointRound.Radius)
                 throw new InvalidOperationException("Capture lesson must start outside the goal radius.");
@@ -523,6 +540,7 @@ namespace Reinforce.LearningIntegration
                 captureEnabled = useCapturePoint,
                 captureOnly = captureOnly,
                 captureSuccess = captureOnly && result.Outcome == DuelOutcome.FirstWins,
+                captureTier = captureTier,
                 searchTier = progress?.Tier ?? 0,
                 windowRounds = Math.Min(progress?.Rounds ?? 0, 10),
                 recognizedRounds = progress?.Found ?? 0, firedRounds = progress?.Fired ?? 0,
@@ -537,6 +555,9 @@ namespace Reinforce.LearningIntegration
                 players = captureOnly ? new[] { metrics.Players[0] } : metrics.Players, shots = shots.Shots.ToArray()
             };
             File.AppendAllText(recordsPath, JsonUtility.ToJson(record) + "\n");
+            if (captureProgress != null && result.Outcome != DuelOutcome.Aborted &&
+                captureProgress.Record(result.Outcome == DuelOutcome.FirstWins))
+                Debug.Log($"Flat Capture advanced to tier {captureProgress.Tier}: {captureProgress.SpawnRadius:0.#}m, yaw {captureProgress.YawOffset:0.#} degrees.");
             if (!evaluationModel || result.Outcome == DuelOutcome.Aborted) return;
             var player = metrics.Players[0];
             if (player.damageDealt > 0f) damagingRounds++;
@@ -571,6 +592,9 @@ namespace Reinforce.LearningIntegration
         {
             if (curriculumStage != CurriculumStage.Legacy)
                 GUI.Label(new Rect(10, 65, 440, 25), $"Curriculum {(int)curriculumStage}/5: {curriculumStage}");
+            if (captureProgress != null)
+                GUI.Label(new Rect(10, 90, 750, 25), $"Flat Capture tier {captureProgress.Tier}/4 | Last {captureProgress.WindowRounds}/20: {captureProgress.Successes} reached | " +
+                    (captureProgress.Tier < 4 ? "16/20 to advance" : "Final tier; run held-out evaluation after training"));
             if (useCapturePoint && captureFlag)
             {
                 string label = $"Yellow capture boundary: radius {CapturePointRound.Radius:0.#} m / diameter {2f * CapturePointRound.Radius:0.#} m";
@@ -632,11 +656,14 @@ namespace Reinforce.LearningIntegration
                 curriculumStage = curriculumStage.ToString(),
                 stage = archiveStage.ToString(), scene = gameObject.scene.path,
                 evaluationModel = evaluationModel ? evaluationModel.name : null,
-                rewardMode = captureOnly ? "capture-navigation-v1" : useCapturePoint ? "search-flag-capture-v1" : search ? "search-recognition-damage" : combatRewards ? "combat-first-damage" : "standard",
+                rewardMode = curriculumStage == CurriculumStage.CaptureFlat ? FlatCaptureProgress.RewardVersion : captureOnly ? "capture-navigation-v1" : useCapturePoint ? "search-flag-capture-v1" : search ? "search-recognition-damage" : combatRewards ? "combat-first-damage" : "standard",
                 capturePointJson = useCapturePoint ? JsonUtility.ToJson(new CaptureManifest
                 {
                     center = captureFlag.position, radius = CapturePointRound.Radius,
-                    approachLimit = CapturePointRound.ApproachLimit, entryReward = CapturePointRound.EntryReward,
+                    approachLimit = curriculumStage == CurriculumStage.CaptureFlat ? CapturePointRound.NavigationApproachLimit : CapturePointRound.ApproachLimit,
+                    timeCostPerSecond = curriculumStage == CurriculumStage.CaptureFlat ? CapturePointRound.NavigationTimeCostPerSecond : 0f,
+                    startingTier = curriculumStage == CurriculumStage.CaptureFlat && !evaluationModel ? startingCaptureTier : 0,
+                    entryReward = CapturePointRound.EntryReward,
                     holdLimit = CapturePointRound.HoldLimit, holdPerSecond = CapturePointRound.HoldPerSecond,
                     timeLimitSeconds = captureOnly ? CapturePointRound.NavigationTimeLimit : DuelEpisode.TimeLimitSeconds,
                     successOnEntry = captureOnly
@@ -710,6 +737,8 @@ namespace Reinforce.LearningIntegration
         {
             public Vector3 center;
             public float radius, approachLimit, entryReward, holdLimit, holdPerSecond;
+            public float timeCostPerSecond;
+            public int startingTier;
             public float timeLimitSeconds;
             public bool successOnEntry;
         }
@@ -739,6 +768,7 @@ namespace Reinforce.LearningIntegration
             public int episodeSeed;
             public int searchLayout;
             public int searchTier, windowRounds, recognizedRounds, firedRounds, capturedRounds;
+            public int captureTier;
             public double[] travelMeters;
             public float minimumSeparationMeters;
             public bool swapped;

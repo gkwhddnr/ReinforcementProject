@@ -266,6 +266,8 @@ namespace Reinforce.Training.Tests
                 yield return null;
             Assert.IsTrue(Read<bool>(session, "IsReady"), Read<string>(session, "Failure"));
             Assert.AreEqual(CurriculumStage.CaptureFlat, Read<CurriculumStage>(session, "Stage"));
+            var flatMetrics = Read<DuelMetrics>(session, "Metrics");
+            Assert.AreEqual(12f, flatMetrics.Players[0].capture.initialDistance, 0.05f);
             var setupType = Type.GetType("Reinforce.LearningIntegration.FlatCaptureArena, Assembly-CSharp", true);
             Assert.IsTrue(Read<bool>(session.GetComponent(setupType), "IsReady"));
             var environmentType = Type.GetType("ReinProject.Landscape.ArenaEnvironment, Assembly-CSharp", true);
@@ -279,6 +281,9 @@ namespace Reinforce.Training.Tests
             Call(session, "StepSimulation");
             Assert.AreEqual(1, Read<int>(session, "CompletedRounds"));
             Assert.That(File.ReadAllText(Read<string>(session, "RecordsPath")), Does.Contain("\"captureSuccess\":true"));
+            Assert.AreEqual(5f, flatMetrics.Players[0].capture.closestDistance, 0.05f);
+            string manifest = File.ReadAllText(Path.Combine(Path.GetDirectoryName(Read<string>(session, "RecordsPath")), "manifest.json"));
+            Assert.That(manifest, Does.Contain(FlatCaptureProgress.RewardVersion));
             yield return new ExitPlayMode();
             Assert.IsFalse(runtimeData);
         }

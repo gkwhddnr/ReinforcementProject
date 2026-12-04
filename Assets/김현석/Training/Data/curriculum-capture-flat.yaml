@@ -17,12 +17,12 @@ behaviors:
       extrinsic:
         gamma: 0.9995
         strength: 1.0
-    # Single learning agent: flag arrival, no self-play or combat.
-    max_steps: 50000
+    # Flat navigation v2: success-gated spawn tiers, no self-play or combat.
+    max_steps: 100000
     time_horizon: 512
     summary_freq: 500
     checkpoint_interval: 2500
-    keep_checkpoints: 22
+    keep_checkpoints: 42
 env_settings:
   seed: 42
   env_args:
