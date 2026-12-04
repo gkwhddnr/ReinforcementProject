@@ -1,5 +1,7 @@
 # Capture: 깃발 도달부터 학습
 
+점령 범위는 **노란색 반경 10m 경계선**으로 표시한다. Game 뷰에서는 학습·평가 중 지형 표면을 따라 표시되며, 좌상단에서 반경/지름과 A의 깃발까지 거리·Inside/Outside를 확인할 수 있다. 플레이 전 Scene 뷰에서도 Gizmos를 켜면 경계가 보인다. 경계는 판정과 같은 반경 상수를 사용하고 Collider나 관측을 추가하지 않는다.
+
 `OutdoorArenaLearning_Capture`는 Combat 씬의 지형·엄폐물·깃발·NavMesh를 복사한 점령 이동 기초 씬이다. 기존 Combat·Search 씬은 유지한다. 자동 경로 이동은 사용하지 않는다.
 
 ## 학습 목표

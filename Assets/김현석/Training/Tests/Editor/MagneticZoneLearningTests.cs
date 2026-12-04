@@ -204,6 +204,21 @@ namespace Reinforce.Training.Tests
             while (!Read<bool>(session, "IsReady") && Read<string>(session, "Failure") == null && EditorApplication.timeSinceStartup < deadline)
                 yield return null;
             Assert.IsTrue(Read<bool>(session, "IsReady"), Read<string>(session, "Failure"));
+            var visualType = Type.GetType("Reinforce.LearningIntegration.CapturePointVisual, Assembly-CSharp", true);
+            var visual = session.GetComponentInChildren(visualType);
+            Assert.IsNotNull(visual);
+            var line = visual.GetComponent<LineRenderer>();
+            Assert.IsTrue(line.loop);
+            Assert.IsTrue(line.useWorldSpace);
+            Assert.AreEqual(96, line.positionCount);
+            Assert.AreEqual(0, visual.GetComponents<Collider>().Length);
+            Vector3 center = Read<Vector3>(session.GetComponent(ZoneType), "ZoneCenter");
+            for (int i = 0; i < line.positionCount; i++)
+            {
+                Vector3 point = line.GetPosition(i);
+                Assert.AreEqual(CapturePointRound.Radius,
+                    new Vector2(point.x - center.x, point.z - center.z).magnitude, 0.001f);
+            }
             var first = Read<DecisionAgent>(session, "FirstAgent");
             var second = Read<DecisionAgent>(session, "SecondAgent");
             Assert.IsFalse(first.AllowFire);

@@ -39,6 +39,7 @@ namespace Reinforce.LearningIntegration
         [SerializeField] private bool useCapturePoint;
         [SerializeField] private Transform captureFlag;
         private CapturePointRound captureRound;
+        private CapturePointVisual captureVisual;
         private SearchProgress progress;
         private readonly Vector3[] previousPositions = new Vector3[2];
         private readonly double[] travelMeters = new double[2];
@@ -226,6 +227,13 @@ namespace Reinforce.LearningIntegration
                 arena.SetLearningControl(true);
                 if (!arena.PrepareLearningEpisode(1, EpisodeSeed(1)))
                     throw new InvalidOperationException("The fixed arena or spawn validation failed.");
+                if (useCapturePoint)
+                {
+                    var boundary = new GameObject("Capture Point Boundary") { layer = 2 };
+                    boundary.transform.SetParent(transform, false);
+                    captureVisual = boundary.AddComponent<CapturePointVisual>();
+                    captureVisual.Configure(captureFlag, environment.TerrainCollider);
+                }
                 combatants = new[] { arena.CombatantA, arena.CombatantB };
                 if (captureOnly)
                     foreach (var renderer in combatants[1].GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
@@ -525,6 +533,16 @@ namespace Reinforce.LearningIntegration
 
         private void OnGUI()
         {
+            if (useCapturePoint && captureFlag)
+            {
+                string label = $"Yellow capture boundary: radius {CapturePointRound.Radius:0.#} m / diameter {2f * CapturePointRound.Radius:0.#} m";
+                if (combatants != null && combatants[0])
+                {
+                    float distance = HorizontalDistance(combatants[0].transform.position, captureFlag.position);
+                    label += $"\nA distance to flag: {distance:0.0} m | {(distance <= CapturePointRound.Radius ? "Inside" : "Outside")}";
+                }
+                GUI.Box(new Rect(10, 10, 440, 50), label);
+            }
             if (!evaluationModel) return;
             GUILayout.BeginArea(new Rect(10, Screen.height - 110, Screen.width - 20, 105), GUI.skin.box);
             GUILayout.Label(captureOnly ? $"Capture {evaluationModel.name}" : $"A {evaluationModel.name}   B {opponentB.name}");
@@ -606,6 +624,7 @@ namespace Reinforce.LearningIntegration
 
         private void OnDisable()
         {
+            if (captureVisual) Destroy(captureVisual.gameObject);
             if (evaluationModel)
             {
                 Time.timeScale = 1;
@@ -627,6 +646,13 @@ namespace Reinforce.LearningIntegration
                 Academy.Instance.OnEnvironmentReset -= HandleEnvironmentReset;
                 Academy.Instance.AutomaticSteppingEnabled = previousAutomaticStepping;
             }
+        }
+
+        private void OnDrawGizmos()
+        {
+            if (!useCapturePoint || !captureFlag || Application.isPlaying) return;
+            var map = GetComponent<ArenaEnvironment>();
+            CapturePointVisual.DrawGizmo(captureFlag, map ? map.TerrainCollider : null);
         }
 
         private static bool HasArgument(string key) => Environment.GetCommandLineArgs().Contains(key);
