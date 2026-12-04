@@ -19,6 +19,7 @@ namespace Reinforce.LearningIntegration
         [SerializeField] private ArenaSpawnManager arena;
         [SerializeField] private LearningSettings settings;
         [SerializeField] private bool usePythonPolicy;
+        [SerializeField] private CurriculumStage curriculumStage;
         private Unity.InferenceEngine.ModelAsset evaluationModel;
         [Header("Evaluation: assign A. Empty B uses A.")]
         [SerializeField] private Unity.InferenceEngine.ModelAsset candidateA;
@@ -68,9 +69,11 @@ namespace Reinforce.LearningIntegration
                 if (reachedFlag) Captured++;
             }
         }
-        private int EvaluationRounds => search || captureOnly ? 20 : 10;
+        private int EvaluationRounds => curriculumStage != CurriculumStage.Legacy
+            ? LearningCurriculum.EvaluationRounds(curriculumStage) : search || captureOnly ? 20 : 10;
         private int noShotRounds;
         private int successes, wins, losses, captureArrivals;
+        private int damagingRounds, zoneDeathRounds;
         private string evaluationStatus;
         private bool previousBackground;
         [Tooltip("For manual Editor runs, enter the trainer --run-id to match its checkpoints.")]
@@ -92,6 +95,7 @@ namespace Reinforce.LearningIntegration
         private ShotActor[] zoneActors;
         private MatchEpisodeController match;
         private bool previousAutomaticStepping, ownsAcademy, resetRequested;
+        private bool usingPython, stageValidated;
         private double elapsed, nextCoverSample;
         private int tick, seed;
         private string recordsPath, runId, sessionId;
@@ -106,6 +110,7 @@ namespace Reinforce.LearningIntegration
         public DuelMetrics Metrics => metrics;
         public CombatTelemetryBuffer Shots => shots;
         public string RecordsPath => recordsPath;
+        public CurriculumStage Stage => curriculumStage;
 
         public void Configure(ArenaSpawnManager source, LearningSettings configuration)
         {
@@ -118,9 +123,12 @@ namespace Reinforce.LearningIntegration
             if (!enabled)
                 return;
 
-            combatRewards = gameObject.scene.name == "OutdoorArenaLearning_Combat";
-            search = gameObject.scene.name == "OutdoorArenaLearning_Search";
-            captureOnly = gameObject.scene.name == "OutdoorArenaLearning_Capture";
+            combatRewards = curriculumStage == CurriculumStage.Combat ||
+                (curriculumStage == CurriculumStage.Legacy && gameObject.scene.name == "OutdoorArenaLearning_Combat");
+            search = LearningCurriculum.IsSearch(curriculumStage) ||
+                (curriculumStage == CurriculumStage.Legacy && gameObject.scene.name == "OutdoorArenaLearning_Search");
+            captureOnly = LearningCurriculum.IsCapture(curriculumStage) ||
+                (curriculumStage == CurriculumStage.Legacy && gameObject.scene.name == "OutdoorArenaLearning_Capture");
 #if UNITY_EDITOR
             if (UnityEditor.SessionState.GetBool("Arena.EvaluateCombat", false))
             {
@@ -162,6 +170,7 @@ namespace Reinforce.LearningIntegration
             try
             {
                 bool pythonRequested = !evaluationModel && (usePythonPolicy || HasArgument("--arena-python"));
+                usingPython = pythonRequested;
                 if (pythonRequested && !Academy.Instance.IsCommunicatorOn)
                     throw new InvalidOperationException("Python policy requires a connected trainer. Check the trainer and SSH tunnel, then restart Play Mode.");
                 previousAutomaticStepping = Academy.Instance.AutomaticSteppingEnabled;
@@ -217,6 +226,17 @@ namespace Reinforce.LearningIntegration
                     throw new InvalidOperationException("Only one learning session may own the Academy.");
                 settings.Validate();
                 environment = arena.GetComponent<ArenaEnvironment>();
+                if (curriculumStage == CurriculumStage.CaptureFlat)
+                {
+                    var flat = GetComponent<FlatCaptureArena>();
+                    if (!flat || !flat.IsReady) throw new InvalidOperationException(flat ? flat.Failure : "Flat Capture setup is missing.");
+                }
+                if (curriculumStage != CurriculumStage.Legacy && !combatRewards && !useCapturePoint)
+                    throw new InvalidOperationException("Curriculum capture/search stages require their flag objective.");
+                if (curriculumStage == CurriculumStage.Search && !zone.IsCompleted)
+                    throw new InvalidOperationException("Search curriculum must have a static safe zone.");
+                if (curriculumStage == CurriculumStage.Zone && zone.IsCompleted)
+                    throw new InvalidOperationException("Zone curriculum requires its shrinking schedule.");
                 if (useCapturePoint && (!(search || captureOnly) || !captureFlag || !captureFlag.gameObject.activeInHierarchy ||
                     captureFlag.gameObject.scene != gameObject.scene || !zone.ZoneEnabled ||
                     HorizontalDistance(captureFlag.position, zone.ZoneCenter) > 0.01f))
@@ -256,6 +276,14 @@ namespace Reinforce.LearningIntegration
             {
                 if (!match.IsRunning) BeginRound();
                 Academy.Instance.EnvironmentStep();
+                // Parameters arrive with the first real decision exchange, after the empty startup step.
+                if (usingPython && !stageValidated)
+                {
+                    float expected = Academy.Instance.EnvironmentParameters.GetWithDefault("curriculum_stage", -1f);
+                    if (!LearningCurriculum.TrainerMatches(curriculumStage, expected))
+                        throw new InvalidOperationException($"Trainer stage {expected} does not match Unity stage {curriculumStage}. Use the matching curriculum config and scene.");
+                    stageValidated = true;
+                }
                 if (resetRequested)
                 {
                     resetRequested = false;
@@ -276,7 +304,8 @@ namespace Reinforce.LearningIntegration
                 int first = EpisodeId % 2;
                 combatants[first].StepLearningCombat(EpisodeId, tick, time);
                 combatants[1 - first].StepLearningCombat(EpisodeId, tick, time);
-                zone.StepSimulation(Time.fixedDeltaTime, EpisodeId, time, zoneActors);
+                if (curriculumStage != CurriculumStage.Search)
+                    zone.StepSimulation(Time.fixedDeltaTime, EpisodeId, time, zoneActors);
                 for (int i = 0; i < 2; i++)
                     if (metrics.Players[i].aliveAtEnd && zone.IsOutside(combatants[i].transform.position))
                         metrics.Players[i].outsideZoneSeconds += Time.fixedDeltaTime;
@@ -510,6 +539,8 @@ namespace Reinforce.LearningIntegration
             File.AppendAllText(recordsPath, JsonUtility.ToJson(record) + "\n");
             if (!evaluationModel || result.Outcome == DuelOutcome.Aborted) return;
             var player = metrics.Players[0];
+            if (player.damageDealt > 0f) damagingRounds++;
+            if (player.killedByZone) zoneDeathRounds++;
             if (player.capture != null && player.capture.firstEntrySeconds >= 0f) captureArrivals++;
             if (player.shots == 0) noShotRounds++;
             if (player.engagements == 0) noEngagementRounds++;
@@ -521,11 +552,16 @@ namespace Reinforce.LearningIntegration
                 evaluationStatus = $"A | {CompletedRounds}/20 | Found + fired {successes} | No engagement {noEngagementRounds} | W {wins} L {losses} D {CompletedRounds - wins - losses}";
             if (useCapturePoint) evaluationStatus += $" | Flag {captureArrivals}/{CompletedRounds}";
             if (captureOnly) evaluationStatus = $"Capture | {CompletedRounds}/20 | Reached {wins} | Failed {losses}";
+            if (curriculumStage != CurriculumStage.Legacy)
+                evaluationStatus = $"{curriculumStage} | {CompletedRounds}/{EvaluationRounds} | Damage {damagingRounds} | Flag {captureArrivals} | Zone deaths {zoneDeathRounds}";
             if (CompletedRounds == EvaluationRounds)
             {
                 IsReady = false;
                 Time.timeScale = 1;
-                evaluationStatus += captureOnly ? (wins >= 16 ? " | PASS" : " | FAIL") : search ? " | Compare with baseline" : successes >= 8 ? " | PASS" : " | FAIL";
+                bool passed = curriculumStage != CurriculumStage.Legacy
+                    ? LearningCurriculum.Passes(curriculumStage, CompletedRounds, damagingRounds, captureArrivals, zoneDeathRounds)
+                    : captureOnly ? wins >= 16 : successes >= 8;
+                evaluationStatus += curriculumStage == CurriculumStage.Legacy && search ? " | Compare with baseline" : passed ? " | PASS" : " | FAIL";
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(recordsPath), "evaluation.txt"), evaluationStatus);
                 Debug.Log(evaluationStatus + "\n" + recordsPath);
             }
@@ -533,6 +569,8 @@ namespace Reinforce.LearningIntegration
 
         private void OnGUI()
         {
+            if (curriculumStage != CurriculumStage.Legacy)
+                GUI.Label(new Rect(10, 65, 440, 25), $"Curriculum {(int)curriculumStage}/5: {curriculumStage}");
             if (useCapturePoint && captureFlag)
             {
                 string label = $"Yellow capture boundary: radius {CapturePointRound.Radius:0.#} m / diameter {2f * CapturePointRound.Radius:0.#} m";
@@ -558,6 +596,8 @@ namespace Reinforce.LearningIntegration
 
         private void WriteManifest()
         {
+            if (Application.isEditor && archiveStage == ArchiveStage.Off && curriculumStage != CurriculumStage.Legacy)
+                archiveStage = captureOnly ? ArchiveStage.Capture : search ? ArchiveStage.Search : ArchiveStage.Combat;
             if (Application.isEditor && archiveStage == ArchiveStage.Off)
                 archiveStage = gameObject.scene.name switch
                 {
@@ -589,6 +629,7 @@ namespace Reinforce.LearningIntegration
             File.WriteAllText(Path.Combine(directory, "manifest.json"), JsonUtility.ToJson(new RunManifest
             {
                 runId = runId, sessionId = sessionId, schema = LearningSettings.Schema, seed = seed,
+                curriculumStage = curriculumStage.ToString(),
                 stage = archiveStage.ToString(), scene = gameObject.scene.path,
                 evaluationModel = evaluationModel ? evaluationModel.name : null,
                 rewardMode = captureOnly ? "capture-navigation-v1" : useCapturePoint ? "search-flag-capture-v1" : search ? "search-recognition-damage" : combatRewards ? "combat-first-damage" : "standard",
@@ -663,7 +704,7 @@ namespace Reinforce.LearningIntegration
         {
             public string runId, sessionId, schema, unity, mapId, spawnLayoutId, settingsJson, movementJson, shootingJson, zoneJson, capturePointJson, codeRevision;
             public int seed, mapVersion;
-            public string stage, scene, evaluationModel, modelA, modelB, rewardMode;
+            public string stage, scene, evaluationModel, modelA, modelB, rewardMode, curriculumStage;
         }
         [Serializable] private sealed class CaptureManifest
         {

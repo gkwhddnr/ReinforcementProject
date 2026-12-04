@@ -1,5 +1,7 @@
 # 1대1 자기대전: 학습 실행 전 연결 안내
 
+**처음부터 전체 학습을 다시 진행할 때는 [CURRICULUM_TRAINING.md](CURRICULUM_TRAINING.md)의 5개 전용 씬·설정·명령을 사용한다.** 이 문서의 기존 개별 실험과 실행 ID는 보존한다.
+
 현재 실행 명령·v2 호환성·자기장 보상은 [자기장 학습 안내](ZONE_TRAINING.md)를 따른다. 아래 초기 검증 기록은 당시 결과다.
 
 2026-11-29 · 김현석 · Unity 6000.3.28f1 / com.unity.ml-agents 4.2.0

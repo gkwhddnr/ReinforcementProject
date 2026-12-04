@@ -249,6 +249,40 @@ namespace Reinforce.Training.Tests
             yield return new ExitPlayMode();
         }
 
+        [UnityTest]
+        public IEnumerator FlatCurriculumBuildsPrivateFlatGroundAndReachesTheFlag()
+        {
+            yield return new EnterPlayMode();
+            SceneManager.sceneLoaded += ConfigureOffline;
+            try
+            {
+                yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
+                    "Assets/김현석/Training/Scenes/Curriculum_02_CaptureFlat.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            }
+            finally { SceneManager.sceneLoaded -= ConfigureOffline; }
+            var session = (Component)UnityEngine.Object.FindFirstObjectByType(SessionType);
+            double deadline = EditorApplication.timeSinceStartup + 30;
+            while (!Read<bool>(session, "IsReady") && Read<string>(session, "Failure") == null && EditorApplication.timeSinceStartup < deadline)
+                yield return null;
+            Assert.IsTrue(Read<bool>(session, "IsReady"), Read<string>(session, "Failure"));
+            Assert.AreEqual(CurriculumStage.CaptureFlat, Read<CurriculumStage>(session, "Stage"));
+            var setupType = Type.GetType("Reinforce.LearningIntegration.FlatCaptureArena, Assembly-CSharp", true);
+            Assert.IsTrue(Read<bool>(session.GetComponent(setupType), "IsReady"));
+            var environmentType = Type.GetType("ReinProject.Landscape.ArenaEnvironment, Assembly-CSharp", true);
+            var ground = Read<TerrainCollider>(session.GetComponent(environmentType), "TerrainCollider");
+            TerrainData runtimeData = ground.terrainData;
+            Assert.AreEqual("Capture Flat Runtime", runtimeData.name);
+            Assert.AreEqual("", AssetDatabase.GetAssetPath(runtimeData));
+            foreach (float height in runtimeData.GetHeights(0, 0, 33, 33)) Assert.AreEqual(0f, height);
+            var first = Read<DecisionAgent>(session, "FirstAgent");
+            first.transform.position = new Vector3(5f, 0f, 0f);
+            Call(session, "StepSimulation");
+            Assert.AreEqual(1, Read<int>(session, "CompletedRounds"));
+            Assert.That(File.ReadAllText(Read<string>(session, "RecordsPath")), Does.Contain("\"captureSuccess\":true"));
+            yield return new ExitPlayMode();
+            Assert.IsFalse(runtimeData);
+        }
+
         private static void ConfigureOffline(Scene scene, LoadSceneMode mode)
         {
             var session = UnityEngine.Object.FindFirstObjectByType(SessionType);

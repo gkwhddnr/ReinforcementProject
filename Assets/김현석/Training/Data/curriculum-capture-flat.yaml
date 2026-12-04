@@ -1,0 +1,36 @@
+behaviors:
+  DuelPPO:
+    trainer_type: arena_ppo
+    hyperparameters:
+      batch_size: 128
+      buffer_size: 2048
+      learning_rate: 0.0003
+      learning_rate_schedule: linear
+      beta_schedule: linear
+      epsilon_schedule: linear
+      shared_critic: true
+    network_settings:
+      normalize: false
+      hidden_units: 128
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.9995
+        strength: 1.0
+    # Single learning agent: flag arrival, no self-play or combat.
+    max_steps: 50000
+    time_horizon: 512
+    summary_freq: 500
+    checkpoint_interval: 2500
+    keep_checkpoints: 22
+env_settings:
+  seed: 42
+  env_args:
+    - --arena-python
+    - --arena-stage=Curriculum:CaptureFlat
+    - --arena-seed=42
+engine_settings:
+  time_scale: 20
+  target_frame_rate: -1
+environment_parameters:
+  curriculum_stage: 2

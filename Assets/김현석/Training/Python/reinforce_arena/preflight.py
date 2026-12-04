@@ -14,6 +14,7 @@ from mlagents.trainers.behavior_id_utils import BehaviorIdentifiers
 from mlagents.trainers.settings import RunOptions
 from mlagents_envs.environment import UnityEnvironment
 from mlagents_envs.side_channel.engine_configuration_channel import EngineConfigurationChannel
+from mlagents_envs.side_channel.environment_parameters_channel import EnvironmentParametersChannel
 from .trainer import ArenaPPOTrainer, BRANCHES, OBSERVATIONS, SCHEMA, validate_spec
 
 
@@ -52,7 +53,8 @@ def main():
     parser.add_argument("--env", required=True, help="Unity player or Editor (use the .app path on macOS)")
     parser.add_argument("--project", type=Path, help="Project root when launching the Editor")
     parser.add_argument("--config", type=Path, default=Path(__file__).resolve().parents[2] / "Data/duel-ppo.yaml")
-    parser.add_argument("--stage", choices=("Combat", "Search", "Final", "Capture"), default="Search")
+    parser.add_argument("--stage", choices=("Combat", "Search", "Final", "Capture", "Curriculum:Combat",
+                        "Curriculum:CaptureFlat", "Curriculum:CaptureMap", "Curriculum:Search", "Curriculum:Zone"), default="Search")
     parser.add_argument("--rounds", type=int, default=2)
     parser.add_argument("--max-decisions", type=int, default=15000)
     parser.add_argument("--seed", type=int, default=42)
@@ -64,7 +66,8 @@ def main():
     output = (args.output or Path(tempfile.mkdtemp(prefix="arena-preflight-"))).resolve()
     output.mkdir(parents=True, exist_ok=True)
     register_trainer_plugins()
-    options = RunOptions.from_dict(yaml.safe_load(args.config.read_text()))
+    raw_config = yaml.safe_load(args.config.read_text())
+    options = RunOptions.from_dict(raw_config)
     config = options.behaviors["DuelPPO"]
     run_id = "preflight-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     revision = "unspecified"
@@ -80,10 +83,13 @@ def main():
                   "Reinforce.LearningIntegration.Editor.OutdoorArenaLearningEditor.OpenPythonEnvironment"]
     channel = EngineConfigurationChannel()
     channel.set_configuration_parameters(time_scale=50, target_frame_rate=-1)
+    parameters = EnvironmentParametersChannel()
+    parameters.set_float_parameter("curriculum_stage", raw_config.get("environment_parameters", {}).get("curriculum_stage", -1))
     environment = UnityEnvironment(file_name=args.env, seed=args.seed, no_graphics=True,
-                                   base_port=args.port, timeout_wait=120, side_channels=[channel], additional_args=extra)
+                                   base_port=args.port, timeout_wait=120, side_channels=[channel, parameters], additional_args=extra)
     policies, before = {}, {}
-    expected_teams = {0} if args.stage == "Capture" else {0, 1}
+    capture_stage = args.stage in {"Capture", "Curriculum:CaptureFlat", "Curriculum:CaptureMap"}
+    expected_teams = {0} if capture_stage else {0, 1}
     completed = {team: 0 for team in expected_teams}
     interrupted = 0
     teams = set()
@@ -119,7 +125,7 @@ def main():
             raise RuntimeError("Preflight budget ended before enough rounds completed")
         if teams != expected_teams:
             raise AssertionError(f"Expected Team IDs {expected_teams}, got {teams}")
-        if not seen_movement or (args.stage != "Capture" and not seen_crouch):
+        if not seen_movement or (not capture_stage and not seen_crouch):
             raise AssertionError("No actual crouching or movement was observed after policy actions")
         for name, policy in policies.items():
             if fingerprint(policy) != before[name]:

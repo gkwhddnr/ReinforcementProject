@@ -23,22 +23,39 @@ namespace Reinforce.LearningIntegration.Editor
         [MenuItem("Tools/Reinforcement/Evaluate Capture (20 rounds)")]
         public static void EvaluateCapture() => Evaluate("Capture");
 
+        [MenuItem("Tools/Reinforcement/Curriculum/1 Evaluate Combat")]
+        public static void EvaluateCurriculumCombat() => EvaluateCurriculum(CurriculumStage.Combat);
+        [MenuItem("Tools/Reinforcement/Curriculum/2 Evaluate Capture Flat")]
+        public static void EvaluateCurriculumCaptureFlat() => EvaluateCurriculum(CurriculumStage.CaptureFlat);
+        [MenuItem("Tools/Reinforcement/Curriculum/3 Evaluate Capture Map")]
+        public static void EvaluateCurriculumCaptureMap() => EvaluateCurriculum(CurriculumStage.CaptureMap);
+        [MenuItem("Tools/Reinforcement/Curriculum/4 Evaluate Search")]
+        public static void EvaluateCurriculumSearch() => EvaluateCurriculum(CurriculumStage.Search);
+        [MenuItem("Tools/Reinforcement/Curriculum/5 Evaluate Zone")]
+        public static void EvaluateCurriculumZone() => EvaluateCurriculum(CurriculumStage.Zone);
+
+        private static void EvaluateCurriculum(CurriculumStage stage) => EvaluateScene(LearningCurriculum.ScenePath(stage), LearningCurriculum.RunPrefix(stage));
+
         private static void Evaluate(string stage)
+            => EvaluateScene(ScenePath.Replace(".unity", "_" + stage + ".unity"), null);
+
+        private static void EvaluateScene(string scenePath, string curriculumPrefix)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode ||
                 !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            EditorSceneManager.OpenScene(ScenePath.Replace(".unity", "_" + stage + ".unity"));
+            EditorSceneManager.OpenScene(scenePath);
             var session = Object.FindFirstObjectByType<OutdoorArenaLearningSession>();
             if (!session) throw new System.InvalidOperationException("The evaluation scene has no learning session.");
             var serialized = new SerializedObject(session);
             var candidate = serialized.FindProperty("candidateA");
+            string stage = session.Stage == CurriculumStage.Legacy ? Path.GetFileNameWithoutExtension(scenePath).Replace("OutdoorArenaLearning_", "") : LearningCurriculum.Key(session.Stage);
             string modelStage = stage == "Search" && serialized.FindProperty("useCapturePoint").boolValue ? stage + "-capture" : stage;
             if (!candidate.objectReferenceValue)
             {
-                string path = FindLatestEvaluationModelPath("Assets/김현석/PresentationArchives/Trainer", modelStage);
+                string path = FindLatestByPrefix("Assets/김현석/PresentationArchives/Trainer", curriculumPrefix ?? "zone-v3-" + modelStage.ToLowerInvariant() + "-");
                 if (path == null)
                 {
-                    Debug.LogError($"No zone-v3-{modelStage.ToLowerInvariant()}-<number>/DuelPPO.onnx found. Download the trained model or assign Candidate A.");
+                    Debug.LogError($"No final model for {curriculumPrefix ?? "zone-v3-" + modelStage.ToLowerInvariant() + "-"}<number>. Download the trained model or assign Candidate A.");
                     return;
                 }
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
@@ -56,9 +73,11 @@ namespace Reinforce.LearningIntegration.Editor
         }
 
         public static string FindLatestEvaluationModelPath(string trainerRoot, string stage)
+            => FindLatestByPrefix(trainerRoot, "zone-v3-" + stage.ToLowerInvariant() + "-");
+
+        public static string FindLatestByPrefix(string trainerRoot, string prefix)
         {
             if (!Directory.Exists(trainerRoot)) return null;
-            string prefix = "zone-v3-" + stage.ToLowerInvariant() + "-";
             // Numeric run IDs are portable across machines; checkout timestamps are not training dates.
             return Directory.EnumerateDirectories(trainerRoot, prefix + "*")
                 .Select(path => new { Path = path, Number = int.TryParse(Path.GetFileName(path).Substring(prefix.Length), out int number) ? number : -1 })
@@ -106,10 +125,15 @@ namespace Reinforce.LearningIntegration.Editor
         public static void OpenPythonEnvironment()
         {
             string stage = System.Array.Find(System.Environment.GetCommandLineArgs(), a => a.StartsWith("--arena-stage="))?.Substring(14);
-            if (stage == null) CreateOrOpen();
+            if (stage != null && stage.StartsWith("Curriculum:"))
+            {
+                var curriculum = (CurriculumStage)System.Enum.Parse(typeof(CurriculumStage), stage.Substring(11));
+                EditorSceneManager.OpenScene(LearningCurriculum.ScenePath(curriculum));
+            }
+            else if (stage == null) CreateOrOpen();
             else if (stage == "Combat" || stage == "Search" || stage == "Final" || stage == "Capture")
                 EditorSceneManager.OpenScene(ScenePath.Replace(".unity", "_" + stage + ".unity"));
-            else throw new System.ArgumentException("arena-stage must be Combat, Search, Final, or Capture.");
+            else throw new System.ArgumentException("arena-stage must be Combat, Search, Final, Capture, or Curriculum:<stage>.");
             EditorApplication.isPlaying = true;
         }
 

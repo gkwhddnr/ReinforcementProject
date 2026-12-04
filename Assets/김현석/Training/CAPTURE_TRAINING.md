@@ -1,5 +1,7 @@
 # 중앙 깃발 점령 보조 학습
 
+**처음부터 전체 학습을 다시 진행할 때는 [CURRICULUM_TRAINING.md](CURRICULUM_TRAINING.md)의 5개 전용 씬·설정·명령을 사용한다.** 이 문서의 기존 개별 실험과 실행 ID는 보존한다.
+
 점령 범위는 **노란색 반경 10m 경계선**으로 표시한다. Game 뷰에서는 학습·평가 중 지형 표면을 따라 표시되며, 좌상단에서 반경/지름과 A의 깃발까지 거리·Inside/Outside를 확인할 수 있다. 플레이 전 Scene 뷰에서도 Gizmos를 켜면 경계가 보인다. 경계는 판정과 같은 반경 상수를 사용하고 Collider나 관측을 추가하지 않는다.
 
 깃발 도달부터 학습하는 별도 `OutdoorArenaLearning_Capture` 씬을 추가했다. **현재 권장 순서는 [CAPTURE_LESSON.md](CAPTURE_LESSON.md)의 Capture 기초 학습·평가 → 이 문서의 점령 Search다.** 아래 명령은 Search를 직접 시작할 때의 기록이며, Capture에서 이어올 때는 새 실행 ID `zone-v3-search-capture-002`와 `--initialize-from=zone-v3-capture-001`을 사용한다.

@@ -1,5 +1,7 @@
 # 자기장 관측 v3 학습 실행
 
+**처음부터 전체 학습을 다시 진행할 때는 [CURRICULUM_TRAINING.md](CURRICULUM_TRAINING.md)의 5개 전용 씬·설정·명령을 사용한다.** 이 문서의 기존 개별 실험과 실행 ID는 보존한다.
+
 현재 Search는 중앙 깃발 점령 보조 학습으로 변경했다. **현재 실행 명령과 평가 절차는 [CAPTURE_TRAINING.md](CAPTURE_TRAINING.md)를 따른다.** 아래 `zone-v3-search-001` 명령과 90초/반경 0m 설정은 이전 실험의 재현 기록이다. 현재 Search는 180초/최종 반경 25m이며, 새 Run ID는 `zone-v3-search-capture-001`이다.
 
 Unity 6000.3.28f1 / ML-Agents 4.2.0. Unity와 서버 Python 모두 이 변경본을 사용한다.

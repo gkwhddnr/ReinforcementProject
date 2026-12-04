@@ -1,5 +1,7 @@
 # 1대1 강화학습 연결 뼈대
 
+**처음부터 전체 학습을 다시 진행할 때는 [CURRICULUM_TRAINING.md](CURRICULUM_TRAINING.md)의 5개 전용 씬·설정·명령을 사용한다.** 이 문서의 기존 개별 실험과 실행 ID는 보존한다.
+
 현재 학습 순서는 [CAPTURE_LESSON.md](CAPTURE_LESSON.md)의 Capture 도달 기초 → [CAPTURE_TRAINING.md](CAPTURE_TRAINING.md)의 점령 Search다.
 현재 실행 기준은 [자기장 v2 학습 안내](ZONE_TRAINING.md)다. 아래 뼈대 설명과 과거 검증 기록에 우선한다.
 
