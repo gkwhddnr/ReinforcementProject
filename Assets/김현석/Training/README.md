@@ -85,7 +85,7 @@ Unity 6000.3.28f1, ML-Agents 4.2.0을 기준으로 한다. 브랜치는 `feature
 ## Agent 설정과 검증
 
 1. 참가자 오브젝트에 `BehaviorParameters`, `DecisionAgent`, 향후 구현할 `LearningBridge` 파생 컴포넌트를 연결한다.
-2. Play에 들어가기 전에 Behavior Name을 `DuelPPO`, Vector Observation Space Size를 20, Stacked Vectors를 1로 지정한다. 연속 행동은 0개, 이산 분기는 `[5, 3, 2, 3]`로 설정한다.
+2. Play에 들어가기 전에 Behavior Name을 `DuelPPO`, Vector Observation Space Size를 21, Stacked Vectors를 1로 지정한다. 연속 행동은 0개, 이산 분기는 `[5, 3, 2, 3]`로 설정한다.
 3. 별도 `DecisionRequester`를 붙이지 않는다. Agent가 실행 중에만 Academy에 결정을 요청한다. 준비·종료 상태에서는 명령을 적용하지 않는다.
 4. 최초 동작은 `Heuristic Only`에서 `SetHeuristicAction(movement, rotation, fire)`로 확인한다. 해당 입력도 정책과 같은 `OnActionReceived` 및 브릿지 경로를 통과한다.
 5. 두 Agent를 경기 컨트롤러에 지정하고 최초 Academy 초기화 이후 `StartMatch()`를 호출한다. 조원 기능을 실제로 연결한 뒤에 Python 학습과 반복 경기를 검증한다.

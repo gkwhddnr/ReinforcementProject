@@ -37,7 +37,7 @@ namespace Reinforce.Training.Tests
             frame.HasTarget = true;
             frame.TargetLocalPosition = new Vector3(5f, -10f, 30f);
             frame.WriteTo(values);
-            CollectionAssert.AreEqual(new[] { 0.6f, 0.5f, 0f, 0.5f, 1f, 1f, 1f, 0.25f, -0.5f, 1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f }, values);
+            CollectionAssert.AreEqual(new[] { 0.6f, 0.5f, 0f, 0.5f, 1f, 1f, 1f, 0.25f, -0.5f, 1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f }, values);
 
             frame.HasTarget = false;
             frame.TargetLocalPosition = new Vector3(float.NaN, float.PositiveInfinity, 1000f);

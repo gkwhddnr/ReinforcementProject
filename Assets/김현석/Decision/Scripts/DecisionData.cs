@@ -36,7 +36,7 @@ namespace Reinforce.Decision
     [Serializable]
     public struct ObservationFrame
     {
-        public const int Size = 20;
+        public const int Size = 21;
 
         public float Health;
         public float MaximumHealth;
@@ -49,7 +49,7 @@ namespace Reinforce.Decision
         public float DetectionRange;
         public bool IsCrouching, CanFire;
         public float CurrentAccuracy;
-        public bool ZoneEnabled, ZoneShrinking;
+        public bool ZoneEnabled, ZoneShrinking, ZoneOutside;
         public Vector3 ZoneLocalCenter;
         public float ZoneInitialRadius, ZoneRadius, ZoneTargetRadius;
         public float ZonePhaseRemainingSeconds, ZonePhaseDurationSeconds;
@@ -108,6 +108,7 @@ namespace Reinforce.Decision
             observations[17] = ZoneEnabled ? Mathf.Clamp01(ZoneTargetRadius / ZoneInitialRadius) : 0f;
             observations[18] = ZoneEnabled ? Mathf.Clamp01(ZonePhaseRemainingSeconds / ZonePhaseDurationSeconds) : 0f;
             observations[19] = ZoneEnabled && ZoneShrinking ? 1f : 0f;
+            observations[20] = ZoneEnabled && ZoneOutside ? 1f : 0f;
         }
 
         private static void RequirePositive(float value)

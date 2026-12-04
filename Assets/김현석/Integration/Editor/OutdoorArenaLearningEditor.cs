@@ -34,7 +34,7 @@ namespace Reinforce.LearningIntegration.Editor
                 string path = FindLatestEvaluationModelPath("Assets/김현석/PresentationArchives/Trainer", stage);
                 if (path == null)
                 {
-                    Debug.LogError($"No zone-v2-{stage.ToLowerInvariant()}-<number>/DuelPPO.onnx found. Download the trained model or assign Candidate A.");
+                    Debug.LogError($"No zone-v3-{stage.ToLowerInvariant()}-<number>/DuelPPO.onnx found. Download the trained model or assign Candidate A.");
                     return;
                 }
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
@@ -54,7 +54,7 @@ namespace Reinforce.LearningIntegration.Editor
         public static string FindLatestEvaluationModelPath(string trainerRoot, string stage)
         {
             if (!Directory.Exists(trainerRoot)) return null;
-            string prefix = "zone-v2-" + stage.ToLowerInvariant() + "-";
+            string prefix = "zone-v3-" + stage.ToLowerInvariant() + "-";
             // Numeric run IDs are portable across machines; checkout timestamps are not training dates.
             return Directory.EnumerateDirectories(trainerRoot, prefix + "*")
                 .Select(path => new { Path = path, Number = int.TryParse(Path.GetFileName(path).Substring(prefix.Length), out int number) ? number : -1 })
@@ -129,7 +129,7 @@ namespace Reinforce.LearningIntegration.Editor
                 JsonUtility.FromJsonOverwrite(configuration, zone);
                 zone.ZoneEnabled = stage == "_Search" || stage == "_Final";
                 var serialized = new SerializedObject(session);
-                // The old 13-input models cannot run against the new 20-input contract.
+                // The old 13/20-input models cannot run against the 21-input contract.
                 serialized.FindProperty("candidateA").objectReferenceValue = null;
                 serialized.FindProperty("opponentB").objectReferenceValue = null;
                 serialized.FindProperty("usePythonPolicy").boolValue = true;

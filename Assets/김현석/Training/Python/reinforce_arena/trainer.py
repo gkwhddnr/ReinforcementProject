@@ -4,9 +4,9 @@ from mlagents.trainers.ppo.trainer import PPOTrainer
 from mlagents.trainers.ppo.optimizer_torch import PPOSettings
 from mlagents.trainers.torch_entities.layers import LinearEncoder, Swish
 
-OBSERVATIONS = 20
+OBSERVATIONS = 21
 BRANCHES = (5, 3, 2, 3)
-SCHEMA = "duel-v2-20-5323-zone"
+SCHEMA = "duel-v3-21-5323-zone"
 
 
 def validate_spec(spec):

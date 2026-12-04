@@ -27,7 +27,7 @@ def fingerprint(policy):
 def validate_observations(observations):
     if observations.shape[1:] != (OBSERVATIONS,) or not np.isfinite(observations).all():
         raise ValueError("Unity supplied invalid observations")
-    nonnegative = observations[:, [*range(7), 10, 11, 12, 13, 16, 17, 18, 19]]
+    nonnegative = observations[:, [*range(7), 10, 11, 12, 13, 16, 17, 18, 19, 20]]
     if np.any(nonnegative < 0) or np.any(nonnegative > 1) or np.any(np.abs(observations[:, [7, 8, 9, 14, 15]]) > 1):
         raise ValueError("Unity observations are outside the agreed normalized ranges")
     hidden = observations[:, 6] == 0
@@ -36,6 +36,8 @@ def validate_observations(observations):
 
     if np.any(observations[observations[:, 13] == 0, 14:] != 0):
         raise ValueError("Disabled zone observations must be zero")
+    if not np.isin(observations[:, 20], [0.0, 1.0]).all():
+        raise ValueError("Zone outside observation must be binary")
 
 
 def completed_terminals(terminal):

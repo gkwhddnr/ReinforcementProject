@@ -14,7 +14,7 @@ from reinforce_arena.preflight import completed_terminals, fingerprint, validate
 from reinforce_arena.report import summarize
 
 
-def specification(size=20):
+def specification(size=21):
     obs = ObservationSpec((size,), (DimensionProperty.NONE,), ObservationType.DEFAULT, "state")
     return BehaviorSpec([obs], ActionSpec.create_discrete((5, 3, 2, 3)))
 
@@ -37,9 +37,9 @@ def test_registered_model_and_critic_use_two_relu_layers_without_updates(tmp_pat
         assert len(encoders) == 1
         layers = list(encoders[0].seq_layers.children())
         assert [type(x) for x in layers] == [nn.Linear, nn.ReLU, nn.Linear, nn.ReLU]
-        assert [(x.in_features, x.out_features) for x in layers if isinstance(x, nn.Linear)] == [(20, 128), (128, 128)]
+        assert [(x.in_features, x.out_features) for x in layers if isinstance(x, nn.Linear)] == [(21, 128), (128, 128)]
     before = fingerprint(policy)
-    steps = DecisionSteps(obs=[np.zeros((2, 20), dtype=np.float32)], reward=np.zeros(2, dtype=np.float32),
+    steps = DecisionSteps(obs=[np.zeros((2, 21), dtype=np.float32)], reward=np.zeros(2, dtype=np.float32),
                           agent_id=np.array([1, 2]), action_mask=None, group_id=np.zeros(2, dtype=np.int32),
                           group_reward=np.zeros(2, dtype=np.float32))
     actions = policy.get_action(steps).action.discrete
@@ -52,6 +52,8 @@ def test_registered_model_and_critic_use_two_relu_layers_without_updates(tmp_pat
     ModelSerializer(policy).export_policy_model(str(tmp_path / "untrained-model"))
     model = onnx.load(tmp_path / "untrained-model.onnx")
     onnx.checker.check_model(model)
+    observation = next(value for value in model.graph.input if value.name == "obs_0")
+    assert observation.type.tensor_type.shape.dim[1].dim_value == 21
     assert any(node.op_type == "Relu" for node in model.graph.node)
     assert "discrete_actions" in {output.name for output in model.graph.output}
 
@@ -68,9 +70,13 @@ def test_preflight_distinguishes_draws_from_interrupted_terminals():
 
 
 def test_schema_and_hidden_information_are_rejected():
-    with pytest.raises(ValueError):
-        validate_spec(specification(13))
-    observations = np.zeros((2, 20), dtype=np.float32)
+    validate_spec(specification())
+    for size in (13, 20):
+        with pytest.raises(ValueError):
+            validate_spec(specification(size))
+        with pytest.raises(ValueError):
+            validate_observations(np.zeros((1, size), dtype=np.float32))
+    observations = np.zeros((2, 21), dtype=np.float32)
     validate_observations(observations)
     observations[0, 7] = 0.5
     with pytest.raises(ValueError):
@@ -96,8 +102,8 @@ def test_aggregation_excludes_aborts_and_uses_na_for_no_engagement():
 
 
 def test_zone_observations_validate_signed_direction_and_disabled_values():
-    observations = np.zeros((1, 20), dtype=np.float32)
-    observations[0, 13:] = [1, -0.5, 0.25, 0.8, 0.6, 0.4, 1]
+    observations = np.zeros((1, 21), dtype=np.float32)
+    observations[0, 13:] = [1, -0.5, 0.25, 0.8, 0.6, 0.4, 1, 0]
     validate_observations(observations)
     observations[0, 13] = 0
     with pytest.raises(ValueError):
@@ -106,3 +112,21 @@ def test_zone_observations_validate_signed_direction_and_disabled_values():
     observations[0, 16] = -0.1
     with pytest.raises(ValueError):
         validate_observations(observations)
+
+
+def test_zone_outside_flag_is_binary_and_cleared_when_disabled():
+    observations = np.zeros((1, 21), dtype=np.float32)
+    observations[0, 13] = 1
+    for value in (0, 1):
+        observations[0, 20] = value
+        validate_observations(observations)
+    for value in (-1, 0.5, 2, np.nan):
+        observations[0, 20] = value
+        with pytest.raises(ValueError):
+            validate_observations(observations)
+    observations[0, 13] = 0
+    observations[0, 20] = 1
+    with pytest.raises(ValueError):
+        validate_observations(observations)
+    observations[0, 20] = 0
+    validate_observations(observations)

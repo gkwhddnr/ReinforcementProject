@@ -26,7 +26,7 @@ namespace Reinforce.Training.Tests
         public void ZoneObservationsNormalizeAndClearDisabledStateAtomically()
         {
             var frame = LearningShellTests.ValidFrame();
-            frame.ZoneEnabled = frame.ZoneShrinking = true;
+            frame.ZoneEnabled = frame.ZoneShrinking = frame.ZoneOutside = true;
             frame.ZoneLocalCenter = new Vector3(-55, float.NaN, 220);
             frame.ZoneInitialRadius = 110;
             frame.ZoneRadius = 55;
@@ -35,15 +35,20 @@ namespace Reinforce.Training.Tests
             frame.ZonePhaseDurationSeconds = 10;
             var values = new float[ObservationFrame.Size];
             frame.WriteTo(values);
-            CollectionAssert.AreEqual(new[] { 1f, -0.5f, 1f, 0.5f, 0.25f, 0.5f, 1f }, values.Skip(13).ToArray());
+            CollectionAssert.AreEqual(new[] { 1f, -0.5f, 1f, 0.5f, 0.25f, 0.5f, 1f, 1f }, values.Skip(13).ToArray());
+            frame.ZoneOutside = false;
+            frame.WriteTo(values);
+            Assert.AreEqual(0f, values[20]);
+            frame.ZoneOutside = true;
             var before = (float[])values.Clone();
             frame.ZoneRadius = float.NaN;
             Assert.Throws<ArgumentException>(() => frame.WriteTo(values));
             CollectionAssert.AreEqual(before, values);
             frame.ZoneEnabled = false;
             frame.WriteTo(values);
-            CollectionAssert.AreEqual(new float[7], values.Skip(13).ToArray());
+            CollectionAssert.AreEqual(new float[8], values.Skip(13).ToArray());
             Assert.Throws<ArgumentException>(() => frame.WriteTo(new float[13]));
+            Assert.Throws<ArgumentException>(() => frame.WriteTo(new float[20]));
         }
 
         [Test]
@@ -117,6 +122,33 @@ namespace Reinforce.Training.Tests
             data.FindProperty("_damageIntervalSeconds").floatValue = 0.1f;
             data.ApplyModifiedPropertiesWithoutUndo();
             Call(zone, "ResetZone");
+            Vector3 originalPosition = first.transform.position;
+            Vector3 center = Read<Vector3>(zone, "ZoneCenter");
+            try
+            {
+                foreach (float distance in new[] { 0f, 1f, 2f })
+                {
+                    first.transform.position = center + new Vector3(distance, 9f, 0f);
+                    Assert.IsTrue(first.GetComponent<LearningBridge>().TryReadObservation(out frame));
+                    bool outside = (bool)Call(zone, "IsOutside", first.transform.position);
+                    Assert.AreEqual(distance > 1f, outside);
+                    Assert.AreEqual(outside, frame.ZoneOutside);
+                    var sensor = new Unity.MLAgents.Sensors.VectorSensor(ObservationFrame.Size);
+                    first.CollectObservations(sensor);
+                    var values = (System.Collections.Generic.IReadOnlyList<float>)sensor.GetType()
+                        .GetMethod("GetObservations", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(sensor, null);
+                    Assert.AreEqual(21, values.Count);
+                    Assert.AreEqual(outside ? 1f : 0f, values[20]);
+                }
+                ZoneType.GetProperty("ZoneEnabled").SetValue(zone, false);
+                Assert.IsTrue(first.GetComponent<LearningBridge>().TryReadObservation(out frame));
+                Assert.IsFalse(frame.ZoneOutside);
+            }
+            finally
+            {
+                first.transform.position = originalPosition;
+                ZoneType.GetProperty("ZoneEnabled").SetValue(zone, true);
+            }
             // Unity continues its FixedUpdates, but a paused session must not advance the zone.
             for (int i = 0; i < 10; i++) yield return null;
             Assert.AreEqual(1, Read<float>(zone, "CurrentRadius"));

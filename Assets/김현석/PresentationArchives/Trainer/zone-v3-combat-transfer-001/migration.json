@@ -1,0 +1,13 @@
+{
+  "source": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/checkpoint.pt",
+  "source_sha256": "ac18067721455ce146ecf938630771fe97a5138e44c87fb19c6a537cf256e611",
+  "source_schema": "duel-v2-20-5323-zone",
+  "target_schema": "duel-v3-21-5323-zone",
+  "source_step": 100103,
+  "target_step": 0,
+  "added_observation": 20,
+  "added_weights": "zero",
+  "adam_moments_reset": true,
+  "optimizer_updates": 0,
+  "inference_calls": 0
+}

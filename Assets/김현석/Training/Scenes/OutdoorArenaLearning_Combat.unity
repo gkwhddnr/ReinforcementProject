@@ -11492,7 +11492,7 @@ MonoBehaviour:
   arena: {fileID: 556575498}
   settings: {fileID: 11400000, guid: f61b5bb7a46f84369845be41821db9f7, type: 2}
   usePythonPolicy: 1
-  candidateA: {fileID: 5022602860645237092, guid: e4fa49246c4300f49bc19bbf91ee5613, type: 3}
+  candidateA: {fileID: 0}
   opponentB: {fileID: 0}
   searchA: {fileID: 0}
   searchB: {fileID: 0}

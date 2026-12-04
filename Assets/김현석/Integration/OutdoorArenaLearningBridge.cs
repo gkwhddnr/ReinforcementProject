@@ -58,7 +58,8 @@ namespace Reinforce.LearningIntegration
                 ZoneTargetRadius = zone ? zone.TargetRadius : 0f,
                 ZonePhaseRemainingSeconds = zone ? zone.PhaseRemainingSeconds : 0f,
                 ZonePhaseDurationSeconds = zone ? zone.PhaseDurationSeconds : 0f,
-                ZoneShrinking = zone && zone.IsShrinking
+                ZoneShrinking = zone && zone.IsShrinking,
+                ZoneOutside = zone && zone.IsOutside(combatant.transform.position)
             };
             return true;
         }

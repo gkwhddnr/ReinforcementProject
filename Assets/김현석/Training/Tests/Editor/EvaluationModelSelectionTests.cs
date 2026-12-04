@@ -15,15 +15,16 @@ namespace Reinforce.Training.Tests
             {
                 Assert.IsNull(Find(root, "Combat"));
                 AddModel(root, "arena-near-9999");
-                AddModel(root, "zone-v2-combat-smoke");
-                AddModel(root, "zone-v2-search-9000");
+                AddModel(root, "zone-v2-combat-99999");
+                AddModel(root, "zone-v3-combat-smoke");
+                AddModel(root, "zone-v3-search-9000");
                 Assert.IsNull(Find(root, "Combat"));
-                AddModel(root, "zone-v2-combat-999");
-                string expected = AddModel(root, "zone-v2-combat-1000");
-                Directory.CreateDirectory(Path.Combine(root, "zone-v2-combat-1001", "DuelPPO"));
-                File.WriteAllText(Path.Combine(root, "zone-v2-combat-1001", "DuelPPO", "DuelPPO-5000.onnx"), "checkpoint only");
+                AddModel(root, "zone-v3-combat-999");
+                string expected = AddModel(root, "zone-v3-combat-1000");
+                Directory.CreateDirectory(Path.Combine(root, "zone-v3-combat-1001", "DuelPPO"));
+                File.WriteAllText(Path.Combine(root, "zone-v3-combat-1001", "DuelPPO", "DuelPPO-5000.onnx"), "checkpoint only");
                 Assert.AreEqual(expected, Find(root, "Combat"));
-                Assert.AreEqual(Path.Combine(root, "zone-v2-search-9000", "DuelPPO.onnx").Replace('\\', '/'), Find(root, "Search"));
+                Assert.AreEqual(Path.Combine(root, "zone-v3-search-9000", "DuelPPO.onnx").Replace('\\', '/'), Find(root, "Search"));
             }
             finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
         }

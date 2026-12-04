@@ -17,7 +17,7 @@ behaviors:
       extrinsic:
         gamma: 0.9995
         strength: 1.0
-    # One stage of duel-v2-20-5323-zone; start Combat fresh, then initialize Search.
+    # One stage of duel-v3-21-5323-zone; initialize Search from migrated Combat or a fresh v3 Combat run.
     max_steps: 100000
     time_horizon: 512
     summary_freq: 1000
