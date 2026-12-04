@@ -1,0 +1,210 @@
+{
+    "DuelPPO": {
+        "checkpoints": [
+            {
+                "steps": 4665,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-4665.onnx",
+                "reward": null,
+                "creation_time": 1796312069.6943781,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-4665.pt"
+                ]
+            },
+            {
+                "steps": 9897,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-9897.onnx",
+                "reward": null,
+                "creation_time": 1796312147.2504382,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-9897.pt"
+                ]
+            },
+            {
+                "steps": 14935,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-14935.onnx",
+                "reward": -0.03999999165534973,
+                "creation_time": 1796312221.7835817,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-14935.pt"
+                ]
+            },
+            {
+                "steps": 19985,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-19985.onnx",
+                "reward": null,
+                "creation_time": 1796312296.1965995,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-19985.pt"
+                ]
+            },
+            {
+                "steps": 24965,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-24965.onnx",
+                "reward": null,
+                "creation_time": 1796312369.6766858,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-24965.pt"
+                ]
+            },
+            {
+                "steps": 29901,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-29901.onnx",
+                "reward": 1.2400000095367432,
+                "creation_time": 1796312442.664167,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-29901.pt"
+                ]
+            },
+            {
+                "steps": 34696,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-34696.onnx",
+                "reward": 1.51999993622303,
+                "creation_time": 1796312513.4029233,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-34696.pt"
+                ]
+            },
+            {
+                "steps": 39746,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-39746.onnx",
+                "reward": null,
+                "creation_time": 1796312588.8000498,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-39746.pt"
+                ]
+            },
+            {
+                "steps": 44710,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-44710.onnx",
+                "reward": null,
+                "creation_time": 1796312662.2996013,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-44710.pt"
+                ]
+            },
+            {
+                "steps": 49978,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-49978.onnx",
+                "reward": null,
+                "creation_time": 1796312735.1851745,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-49978.pt"
+                ]
+            },
+            {
+                "steps": 54820,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-54820.onnx",
+                "reward": 0.953333338101705,
+                "creation_time": 1796312811.692037,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-54820.pt"
+                ]
+            },
+            {
+                "steps": 59581,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-59581.onnx",
+                "reward": null,
+                "creation_time": 1796312883.3558404,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-59581.pt"
+                ]
+            },
+            {
+                "steps": 64631,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-64631.onnx",
+                "reward": null,
+                "creation_time": 1796312959.1078334,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-64631.pt"
+                ]
+            },
+            {
+                "steps": 69694,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-69694.onnx",
+                "reward": null,
+                "creation_time": 1796313032.8951175,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-69694.pt"
+                ]
+            },
+            {
+                "steps": 74674,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-74674.onnx",
+                "reward": null,
+                "creation_time": 1796313107.3193665,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-74674.pt"
+                ]
+            },
+            {
+                "steps": 79654,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-79654.onnx",
+                "reward": null,
+                "creation_time": 1796313181.0362782,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-79654.pt"
+                ]
+            },
+            {
+                "steps": 84711,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-84711.onnx",
+                "reward": null,
+                "creation_time": 1796313253.9246552,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-84711.pt"
+                ]
+            },
+            {
+                "steps": 89927,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-89927.onnx",
+                "reward": null,
+                "creation_time": 1796313331.5194721,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-89927.pt"
+                ]
+            },
+            {
+                "steps": 94492,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-94492.onnx",
+                "reward": null,
+                "creation_time": 1796313400.7424967,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-94492.pt"
+                ]
+            },
+            {
+                "steps": 99591,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-99591.onnx",
+                "reward": 0.040000006556510925,
+                "creation_time": 1796313475.9952188,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-99591.pt"
+                ]
+            },
+            {
+                "steps": 100103,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-100103.onnx",
+                "reward": 0.040000006556510925,
+                "creation_time": 1796313476.0708802,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-100103.pt"
+                ]
+            }
+        ],
+        "elo": 1202.9262837874733,
+        "final_checkpoint": {
+            "steps": 100103,
+            "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO.onnx",
+            "reward": 0.040000006556510925,
+            "creation_time": 1796313476.0708802,
+            "auxillary_file_paths": [
+                "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/zone-v2-combat-001/DuelPPO/DuelPPO-100103.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.2.0.dev0",
+        "torch_version": "2.8.0+cu128"
+    }
+}
