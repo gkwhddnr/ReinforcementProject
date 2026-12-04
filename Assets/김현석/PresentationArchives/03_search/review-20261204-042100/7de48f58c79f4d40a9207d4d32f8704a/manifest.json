@@ -1,0 +1,21 @@
+{
+    "runId": "review-20261204-042100",
+    "sessionId": "7de48f58c79f4d40a9207d4d32f8704a",
+    "schema": "duel-v2-20-5323-zone",
+    "unity": "6000.3.28f1",
+    "mapId": "outdoor-arena-small",
+    "spawnLayoutId": "Search",
+    "settingsJson": "{\"decisionPeriod\":5,\"turnDegreesPerSecond\":90.0,\"runSeed\":42,\"reactionDelay\":0.20000000298023225,\"coverSensorRange\":10.0,\"coverSampleSeconds\":0.10000000149011612,\"coverHoldSeconds\":0.5,\"engagementGapSeconds\":2.0,\"enableBonuses\":true,\"damageDealtWeight\":0.4000000059604645,\"damageReceivedWeight\":-0.4000000059604645,\"survivalWeight\":0.10000000149011612,\"noEngagementPenalty\":-0.10000000149011612,\"firstEngagementWeight\":0.20000000298023225}",
+    "movementJson": "{\"walkSpeed\":5.0,\"sprintSpeed\":8.125,\"crouchSpeed\":2.5,\"rotationSpeed\":360.0,\"maxSlopeLimit\":75.0,\"slideSpeed\":8.0,\"gravity\":19.600000381469728,\"stickToGroundForce\":5.0,\"standingHeight\":2.0,\"crouchingHeight\":1.2000000476837159,\"colliderRadius\":0.5,\"stepOffset\":0.30000001192092898}",
+    "shootingJson": "{\"range\":75.0,\"interval\":0.20000000298023225,\"damage\":10.0,\"headDamage\":20.0,\"accuracy\":0.25,\"headAimChance\":0.0,\"mask\":{\"serializedVersion\":\"2\",\"m_Bits\":4294967291},\"tracerSeconds\":0.05000000074505806,\"useDynamicAccuracy\":true,\"reactionDelay\":0.20000000298023225,\"baseAccuracy\":0.25,\"maxAccuracy\":0.800000011920929,\"aimConvergence\":3.799999952316284}",
+    "zoneJson": "{\"_zoneEnabled\":true,\"_zoneCenter\":{\"x\":0.0,\"y\":0.0,\"z\":0.0},\"_initialRadius\":110,\"_finalRadius\":0,\"_phases\":[{\"shrinkSeconds\":15,\"waitSeconds\":12},{\"shrinkSeconds\":15,\"waitSeconds\":10},{\"shrinkSeconds\":15,\"waitSeconds\":8},{\"shrinkSeconds\":15,\"waitSeconds\":0}],\"_damagePerTick\":5,\"_damageIntervalSeconds\":1.0,\"_zoneColor\":{\"r\":0.15000000596046449,\"g\":0.550000011920929,\"b\":1.0,\"a\":0.25},\"_visualHeight\":100.0,\"_zoneMaterial\":{\"instanceID\":0}}",
+    "codeRevision": "unspecified",
+    "seed": 42,
+    "mapVersion": 1,
+    "stage": "Search",
+    "scene": "Assets/김현석/Training/Scenes/OutdoorArenaLearning_Search.unity",
+    "evaluationModel": "",
+    "modelA": "",
+    "modelB": "",
+    "rewardMode": "search-recognition-damage"
+}
