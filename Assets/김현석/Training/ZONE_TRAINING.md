@@ -76,6 +76,8 @@ CUDA_VISIBLE_DEVICES=0 .venv/bin/mlagents-learn \
 
 Unity `Training Run Id`도 `zone-v2-search-001`로 바꾼다. 새 단계는 0스텝부터 세며 Combat 가중치를 가져온다. 같은 단계의 중단 재개는 같은 Run ID에 `--resume`을 사용하고 `--initialize-from`은 뺀다. Search 재개 시 이전 로그의 `searchTier`를 `Starting Search Tier`에 맞춘다. 진급 판정 창은 새 실행에서 다시 쌓인다.
 
+평가 메뉴에서 `Candidate A`가 비어 있으면 `Trainer/zone-v2-combat-<숫자>` 또는 `Trainer/zone-v2-search-<숫자>` 중 실행 번호가 가장 큰 폴더의 최종 `DuelPPO.onnx`를 자동 지정하고 씬에 저장한다. 최종 ONNX가 없는 폴더와 구형·smoke 실행은 건너뛴다. 최신 실행은 최고 성능 모델이라는 뜻은 아니다. 직접 지정한 Candidate A와 Opponent B는 유지하며, B가 비어 있으면 A와 같은 모델을 쓴다. 새 실행을 자동 선택하려면 A를 비우고 저장한 뒤 평가 메뉴를 다시 누른다. 모델이 없으면 Play를 시작하지 않고 Console에 안내한다.
+
 이미 사용한 Run ID에 `--force`를 붙이지 않는다. 다른 실험은 새 ID로 구분한다. 기존 13입력 ONNX 대신 새 20입력 ONNX를 Candidate A/Opponent B에 지정해 기존 평가 메뉴로 비교한다.
 
 ## 로컬 연결 검사

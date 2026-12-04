@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using Reinforce.Training;
 using ReinProject.Landscape;
 using UnityEditor;
@@ -24,8 +25,43 @@ namespace Reinforce.LearningIntegration.Editor
             if (EditorApplication.isPlayingOrWillChangePlaymode ||
                 !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             EditorSceneManager.OpenScene(ScenePath.Replace(".unity", "_" + stage + ".unity"));
+            var session = Object.FindFirstObjectByType<OutdoorArenaLearningSession>();
+            if (!session) throw new System.InvalidOperationException("The evaluation scene has no learning session.");
+            var serialized = new SerializedObject(session);
+            var candidate = serialized.FindProperty("candidateA");
+            if (!candidate.objectReferenceValue)
+            {
+                string path = FindLatestEvaluationModelPath("Assets/김현석/PresentationArchives/Trainer", stage);
+                if (path == null)
+                {
+                    Debug.LogError($"No zone-v2-{stage.ToLowerInvariant()}-<number>/DuelPPO.onnx found. Download the trained model or assign Candidate A.");
+                    return;
+                }
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                var model = AssetDatabase.LoadAssetAtPath<Unity.InferenceEngine.ModelAsset>(path);
+                if (!model) throw new System.InvalidOperationException($"Could not import evaluation model: {path}");
+                candidate.objectReferenceValue = model;
+                serialized.ApplyModifiedProperties();
+                EditorSceneManager.MarkSceneDirty(session.gameObject.scene);
+                if (!EditorSceneManager.SaveScene(session.gameObject.scene))
+                    throw new IOException("Could not save the automatic evaluation model assignment.");
+                Debug.Log($"Evaluation Candidate A automatically assigned: {path}");
+            }
             SessionState.SetBool("Arena.EvaluateCombat", true);
             EditorApplication.EnterPlaymode();
+        }
+
+        public static string FindLatestEvaluationModelPath(string trainerRoot, string stage)
+        {
+            if (!Directory.Exists(trainerRoot)) return null;
+            string prefix = "zone-v2-" + stage.ToLowerInvariant() + "-";
+            // Numeric run IDs are portable across machines; checkout timestamps are not training dates.
+            return Directory.EnumerateDirectories(trainerRoot, prefix + "*")
+                .Select(path => new { Path = path, Number = int.TryParse(Path.GetFileName(path).Substring(prefix.Length), out int number) ? number : -1 })
+                .Where(run => run.Number >= 0)
+                .OrderByDescending(run => run.Number)
+                .Select(run => Path.Combine(run.Path, "DuelPPO.onnx").Replace('\\', '/'))
+                .FirstOrDefault(File.Exists);
         }
 
         [MenuItem("Tools/Reinforcement/Create or Open Learning Scene")]
