@@ -1117,7 +1117,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
   m_RenderShadows: 1
   m_RequiresDepthTextureOption: 2
@@ -1414,7 +1414,7 @@ PhysicsMaterial:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name:
+  m_Name: 
   serializedVersion: 2
   m_DynamicFriction: 0.6
   m_StaticFriction: 0.6
@@ -2932,7 +2932,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fbe449458a1ee1142aa540353ff881f5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaLadderTraversal
   _climbSpeed: 2.4
 --- !u!195 &130601922
@@ -3592,7 +3592,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
   m_SerializedVersion: 0
   m_OverrideArea: 0
@@ -4257,7 +4257,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -2.0000038, y: -0.1476922, z: -0.150001}
@@ -7467,7 +7467,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 901d540e496d33542805c8e292c2f160, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaLadder
   _upperClimbOffset: {x: 0, y: 0, z: 0}
 --- !u!114 &387536399
@@ -7480,7 +7480,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6eeb5dc026fdf4b488bc7ae0138ab719, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshLink
   m_SerializedVersion: 1
   m_AgentTypeID: 0
@@ -8102,7 +8102,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -0.7762988, y: -0.18265581, z: -0.17202877}
@@ -8247,7 +8247,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
   m_SerializedVersion: 0
   m_OverrideArea: 0
@@ -8918,7 +8918,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fbe449458a1ee1142aa540353ff881f5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaLadderTraversal
   _climbSpeed: 2.4
 --- !u!195 &479341327
@@ -9555,7 +9555,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fbe449458a1ee1142aa540353ff881f5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaLadderTraversal
   _climbSpeed: 2.4
 --- !u!195 &512753949
@@ -10209,7 +10209,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -2.0000002, y: -0.49660996, z: -0.15000032}
@@ -10426,11 +10426,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 39749650374178053, guid: d9a71b4c3e824f15bc6789e0234a5ef2, type: 3}
       propertyPath: weapon
-      value:
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 3131086370053196709, guid: d9a71b4c3e824f15bc6789e0234a5ef2, type: 3}
       propertyPath: settings
-      value:
+      value: 
       objectReference: {fileID: 11400000, guid: 72d3cf64347e42b69aa7f3c8fa94c906, type: 2}
     - target: {fileID: 3131086370053196709, guid: d9a71b4c3e824f15bc6789e0234a5ef2, type: 3}
       propertyPath: m_Enabled
@@ -10536,7 +10536,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9811bdfb5e0479b4c8d42cab30c5c7a0, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Reinforce.Integration.PlayerCombatIntegration
   weapon: {fileID: 546949809}
   vision: {fileID: 546949808}
@@ -10577,7 +10577,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0bd52464b0135dd43b5b4382d5d9c36f, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Reinforcement.Shooting.Demo::Reinforcement.Shooting.Demo.TrialVision
   chunkSize: 50
   horizontalFov: 75
@@ -10591,7 +10591,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7233a3e15bfc485e9b28f8eb013eb40e, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Reinforcement.Shooting::Reinforcement.Shooting.ShootingWeapon
   owner: {fileID: 0}
   eye: {fileID: 0}
@@ -10623,7 +10623,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f32f7f8ce30aa2048a0306b03bf1e5a6, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Reinforce.Movement.PlayerAgentInputBridge
   simulateAgentActions: 0
   simulatedMoveVector: {x: 0, y: 1}
@@ -10640,7 +10640,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 95e51a8e23d4786449dfc2e2e8a9a945, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Reinforce.Integration.PlayerShotActor
   capsule: {fileID: 0}
   actorId: 2
@@ -10772,7 +10772,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
   m_SerializedVersion: 0
   m_AgentTypeID: 0
@@ -10804,7 +10804,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a8394b838b5b476f924a67079c4ddfa0, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaEnvironment
   _mapId: outdoor-arena-small
   _mapVersion: 1
@@ -11455,7 +11455,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0e29277ce8419674a859561a598e5103, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaCombatSetup
   _teamA: {fileID: 0}
   _teamB: {fileID: 0}
@@ -11469,7 +11469,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 02191f50cf31827488976a977c37f986, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaSpawnManager
   _combatantPrefab: {fileID: 7518132660605581387, guid: d9a71b4c3e824f15bc6789e0234a5ef2, type: 3}
   _strategyType: 0
@@ -11487,13 +11487,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fd3ae78540648409e93fa1939a7dabc4, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Reinforce.LearningIntegration.OutdoorArenaLearningSession
   arena: {fileID: 556575498}
   settings: {fileID: 11400000, guid: f61b5bb7a46f84369845be41821db9f7, type: 2}
   usePythonPolicy: 1
-  candidateA: {fileID: 0}
+  curriculumStage: 5
+  candidateA: {fileID: 5022602860645237092, guid: 1628b913ca8af7b4094dd8be7d5193b4, type: 3}
   opponentB: {fileID: 0}
+  capturePositions: []
   searchA: {fileID: 977237392}
   searchB: {fileID: 134795219}
   searchPositions:
@@ -11552,11 +11554,11 @@ MonoBehaviour:
   startingSearchTier: 1
   useCapturePoint: 1
   captureFlag: {fileID: 743633513}
+  startingCaptureTier: 1
   trainingRunId: curriculum-v3-zone-001
   archiveStage: 0
   automaticSimulation: 1
   startOfflineInEditor: 1
-  curriculumStage: 5
 --- !u!114 &556575500
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11567,7 +11569,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 41e2ea3e0e754aa42bb8e1792bb5445d, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaManualCombatant
   _combatantTemplate: {fileID: 1444659601}
   _overviewCamera: {fileID: 1311350702}
@@ -11582,7 +11584,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b7f2c9a1d4e8431b9a2f6c8e01d3a542, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaMagneticZone
   _zoneEnabled: 1
   _zoneCenter: {x: 0, y: 0, z: 0}
@@ -11896,7 +11898,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fbe449458a1ee1142aa540353ff881f5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaLadderTraversal
   _climbSpeed: 2.4
 --- !u!195 &570475944
@@ -12694,7 +12696,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections: []
   _surfaceUv: {x: 0.96823865, y: 0.91399884}
@@ -12912,7 +12914,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections: []
   _surfaceUv: {x: 0.03747001, y: 0.86522824}
@@ -13287,7 +13289,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -4.999999, y: -0.5454921, z: -0.1820859}
@@ -13874,7 +13876,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fbe449458a1ee1142aa540353ff881f5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaLadderTraversal
   _climbSpeed: 2.4
 --- !u!195 &667961272
@@ -14353,7 +14355,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 432863cf16034c4da4dc65afb48e2b9b, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.SandbagSpline
   _angle: 150
   _output: {fileID: 710700547}
@@ -15747,7 +15749,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections: []
   _surfaceUv: {x: 0.41320336, y: 0.32822534}
@@ -16742,7 +16744,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 901d540e496d33542805c8e292c2f160, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaLadder
   _upperClimbOffset: {x: 0, y: 4.744384, z: 0}
 --- !u!114 &818185375
@@ -16755,7 +16757,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6eeb5dc026fdf4b488bc7ae0138ab719, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshLink
   m_SerializedVersion: 1
   m_AgentTypeID: 0
@@ -17198,7 +17200,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fbe449458a1ee1142aa540353ff881f5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaLadderTraversal
   _climbSpeed: 2.4
 --- !u!195 &837651690
@@ -17528,7 +17530,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: 0.3717757, y: -0.49433956, z: -0.37182555}
@@ -17700,7 +17702,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections: []
   _surfaceUv: {x: 0.67566746, y: 0.8985496}
@@ -17859,7 +17861,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 901d540e496d33542805c8e292c2f160, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaLadder
   _upperClimbOffset: {x: 0, y: 0, z: 0}
 --- !u!114 &864334204
@@ -17872,7 +17874,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6eeb5dc026fdf4b488bc7ae0138ab719, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshLink
   m_SerializedVersion: 1
   m_AgentTypeID: 0
@@ -18624,7 +18626,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 901d540e496d33542805c8e292c2f160, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaLadder
   _upperClimbOffset: {x: -0.0000001481923, y: 4.8450007, z: -3.0274923}
 --- !u!114 &938516003
@@ -18637,7 +18639,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6eeb5dc026fdf4b488bc7ae0138ab719, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshLink
   m_SerializedVersion: 1
   m_AgentTypeID: 0
@@ -19635,7 +19637,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
   m_SerializedVersion: 0
   m_OverrideArea: 0
@@ -21330,7 +21332,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -1.9999993, y: -1.19066, z: -0.15000057}
@@ -22427,7 +22429,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -2.0000007, y: -0.32701227, z: -0.1500002}
@@ -22911,7 +22913,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 901d540e496d33542805c8e292c2f160, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaLadder
   _upperClimbOffset: {x: 0, y: 4.6518073, z: 0}
 --- !u!114 &1172090790
@@ -22924,7 +22926,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6eeb5dc026fdf4b488bc7ae0138ab719, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshLink
   m_SerializedVersion: 1
   m_AgentTypeID: 0
@@ -24928,7 +24930,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -2.4594014, y: -0.10019022, z: -0.27420598}
@@ -25290,7 +25292,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -1.9999986, y: -0.14769219, z: -0.15000008}
@@ -25722,7 +25724,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -0.77629995, y: -0.33046424, z: -0.17202665}
@@ -26558,7 +26560,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
   m_RenderShadows: 1
   m_RequiresDepthTextureOption: 2
@@ -26602,7 +26604,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 559bd78275d378c4fa8ab5a07876f8ba, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaSpectatorCamera
   _followDistance: 4.5
   _followHeight: 2
@@ -26946,7 +26948,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: 0.3717757, y: -0.4145457, z: -0.3718247}
@@ -27686,7 +27688,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -5.0000014, y: -0.20183873, z: -0.18208309}
@@ -28660,7 +28662,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -2.0000012, y: -0.6220552, z: -0.15000078}
@@ -29366,7 +29368,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d8f0f821983c35645a9ce9e564c05a09, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaManualWeapon
   _eye: {fileID: 81951368}
   _mount: {fileID: 165304780}
@@ -29393,7 +29395,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 67cf597af33fa1c458276e598e83fa93, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaCharacterLadder
   _climbSpeed: 2.8
   _climbOnForwardInput: 0
@@ -30095,7 +30097,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 432863cf16034c4da4dc65afb48e2b9b, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.SandbagSpline
   _angle: 135
   _output: {fileID: 533236747}
@@ -30746,7 +30748,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -2.0000012, y: -0.7649051, z: -0.15000066}
@@ -31325,7 +31327,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -4.9999995, y: -0.13333319, z: -0.18208483}
@@ -32154,7 +32156,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -2.4594004, y: -0.37826887, z: -0.27420735}
@@ -32984,7 +32986,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -2.0000002, y: -0.19609539, z: -0.15000066}
@@ -33607,7 +33609,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
   m_UsePipelineSettings: 1
   m_AdditionalLightsShadowResolutionTier: 2
@@ -34157,7 +34159,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 901d540e496d33542805c8e292c2f160, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaLadder
   _upperClimbOffset: {x: -0.00000011920932, y: 4.8450017, z: -3.0274932}
 --- !u!114 &1705354969
@@ -34170,7 +34172,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6eeb5dc026fdf4b488bc7ae0138ab719, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshLink
   m_SerializedVersion: 1
   m_AgentTypeID: 0
@@ -34500,7 +34502,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -2.000001, y: -0.40638417, z: -0.14999954}
@@ -35700,7 +35702,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fbe449458a1ee1142aa540353ff881f5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaLadderTraversal
   _climbSpeed: 2.4
 --- !u!195 &1792897514
@@ -35904,7 +35906,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -2.000001, y: -0.87737095, z: -0.14999795}
@@ -36901,7 +36903,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 901d540e496d33542805c8e292c2f160, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaLadder
   _upperClimbOffset: {x: 0, y: 0, z: 0}
 --- !u!114 &1841487887
@@ -36914,7 +36916,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6eeb5dc026fdf4b488bc7ae0138ab719, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshLink
   m_SerializedVersion: 1
   m_AgentTypeID: 0
@@ -36974,7 +36976,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -2.4594014, y: -0.8431908, z: -0.27420598}
@@ -38214,7 +38216,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -2.0000002, y: -0.202369, z: -0.1500012}
@@ -39225,7 +39227,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -0.77629584, y: -0.38214174, z: -0.17202884}
@@ -39381,7 +39383,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -5.0000005, y: -1.0289226, z: -0.18208227}
@@ -39653,7 +39655,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -1.999999, y: -0.7102146, z: -0.14999957}
@@ -40071,7 +40073,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fbe449458a1ee1142aa540353ff881f5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaLadderTraversal
   _climbSpeed: 2.4
 --- !u!195 &1970411565
@@ -40196,7 +40198,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 432863cf16034c4da4dc65afb48e2b9b, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.SandbagSpline
   _angle: 101
   _output: {fileID: 181752422}
@@ -41225,7 +41227,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -2.4594018, y: -0.6332223, z: -0.2742083}
@@ -43297,7 +43299,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 963783a8da9e0c5439672912c251b009, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.TerrainFoundation
   _sections:
   - {x: -0.77629846, y: -1.0027822, z: -0.1720279}
@@ -60417,7 +60419,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9168458086054052084, guid: d9a71b4c3e824f15bc6789e0234a5ef2, type: 3}
       propertyPath: m_Material
-      value:
+      value: 
       objectReference: {fileID: 61189986}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -63923,7 +63925,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2e186b5b1c88e3a4da776324ee5c6e4f, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaManualMovement
   _walkSpeed: 8
   _sprintSpeed: 12
@@ -63942,7 +63944,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 616572525b3eb104abe5ecce164aa5c7, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReinProject.Landscape.ArenaManualActor
   capsule: {fileID: 9168458084678664565}
   _actorId: 3
