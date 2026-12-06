@@ -11494,7 +11494,7 @@ MonoBehaviour:
   usePythonPolicy: 1
   curriculumStage: 5
   candidateA: {fileID: 5022602860645237092, guid: 1628b913ca8af7b4094dd8be7d5193b4, type: 3}
-  opponentB: {fileID: 0}
+  opponentB: {fileID: 5022602860645237092, guid: 5d2651afd35e9a44e9508030d6e50af9, type: 3}
   capturePositions: []
   searchA: {fileID: 977237392}
   searchB: {fileID: 134795219}

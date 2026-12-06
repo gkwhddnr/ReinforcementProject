@@ -1,0 +1,33 @@
+# 16 independent arenas, 3v3 each. Only the upper tactics policy trains.
+behaviors:
+  SquadTactics:
+    trainer_type: arena_poca
+    hyperparameters:
+      batch_size: 256
+      buffer_size: 8192
+      learning_rate: 0.0003
+      learning_rate_schedule: linear
+      beta: 0.005
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+    network_settings:
+      normalize: false
+      hidden_units: 128
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.9975
+        strength: 1.0
+    max_steps: 200000
+    time_horizon: 256
+    summary_freq: 5000
+    checkpoint_interval: 25000
+    keep_checkpoints: 10
+env_settings:
+  seed: 42
+engine_settings:
+  time_scale: 20
+  target_frame_rate: -1
+environment_parameters:
+  team_stage: 3

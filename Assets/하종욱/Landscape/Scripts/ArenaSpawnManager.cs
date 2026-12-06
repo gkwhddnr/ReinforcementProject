@@ -26,6 +26,11 @@ namespace ReinProject.Landscape
         [SerializeField] private int _currentEpisode = 1;
         [SerializeField] private int _initialSeed = 1301;
 
+        [Header("팀 시각 색상 (자기장 파란색과 구분)")]
+        [SerializeField] private Color _teamAColor = new Color(0.95f, 0.18f, 0.18f, 1f);
+        [SerializeField] private Color _teamBColor = new Color(1.0f, 0.82f, 0.08f, 1f);
+        [SerializeField] private Color _visorColor = new Color(0.12f, 0.12f, 0.15f, 1f);
+
         private ArenaEnvironment _arena;
         private PlayerCombatIntegration _instanceA;
         private PlayerCombatIntegration _instanceB;
@@ -153,6 +158,8 @@ namespace ReinProject.Landscape
             // 팀 ID 및 Actor ID 구성 (Team A: 1, Team B: 2)
             ConfigureCombatant(_instanceA, spawnA, 1, 1);
             ConfigureCombatant(_instanceB, spawnB, 2, 2);
+            ApplyTeamVisualColor(_instanceA, _teamAColor);
+            ApplyTeamVisualColor(_instanceB, _teamBColor);
 
             // 상호 상대 등록
             _instanceA.SetOpponents(new ShotActor[] { _instanceB.Actor });
@@ -201,6 +208,40 @@ namespace ReinProject.Landscape
             {
                 combatant.Movement.SetInputProvider(bridge);
             }
+        }
+
+        private void ApplyTeamVisualColor(PlayerCombatIntegration combatant, Color teamColor)
+        {
+            if (combatant == null) return;
+
+            Transform visual = combatant.transform.Find("Visual");
+            if (visual != null && visual.TryGetComponent(out Renderer visualRenderer))
+            {
+                SetRendererColor(visualRenderer, teamColor);
+            }
+            else
+            {
+                Renderer fallbackRenderer = combatant.GetComponentInChildren<MeshRenderer>();
+                if (fallbackRenderer != null)
+                {
+                    SetRendererColor(fallbackRenderer, teamColor);
+                }
+            }
+
+            Transform visor = combatant.transform.Find("Visor");
+            if (visor != null && visor.TryGetComponent(out Renderer visorRenderer))
+            {
+                SetRendererColor(visorRenderer, _visorColor);
+            }
+        }
+
+        private static void SetRendererColor(Renderer targetRenderer, Color color)
+        {
+            var block = new MaterialPropertyBlock();
+            targetRenderer.GetPropertyBlock(block);
+            block.SetColor("_BaseColor", color);
+            block.SetColor("_Color", color);
+            targetRenderer.SetPropertyBlock(block);
         }
 
         private static void PrepareLearningCombatant(PlayerCombatIntegration combatant, int episodeId, int seed)

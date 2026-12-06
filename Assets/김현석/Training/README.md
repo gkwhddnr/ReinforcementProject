@@ -1,5 +1,7 @@
 # 1대1 강화학습 연결 뼈대
 
+**3대3 상위 MA-POCA와 16개 경기장 학습은 [TEAM_TRAINING.md](TEAM_TRAINING.md)를 따른다.** 기존 개인 Zone 모델은 고정하고 상위 팀 판단을 별도로 학습한다.
+
 **처음부터 전체 학습을 다시 진행할 때는 [CURRICULUM_TRAINING.md](CURRICULUM_TRAINING.md)의 5개 전용 씬·설정·명령을 사용한다.** 이 문서의 기존 개별 실험과 실행 ID는 보존한다.
 
 현재 학습 순서는 [CAPTURE_LESSON.md](CAPTURE_LESSON.md)의 Capture 도달 기초 → [CAPTURE_TRAINING.md](CAPTURE_TRAINING.md)의 점령 Search다.

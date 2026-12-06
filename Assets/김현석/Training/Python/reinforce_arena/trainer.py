@@ -1,7 +1,9 @@
-"""Use Unity's PPO/self-play implementation with the agreed ReLU encoders."""
+"""Use Unity's PPO and MA-POCA implementations with the agreed ReLU encoders."""
 from torch import nn
 from mlagents.trainers.ppo.trainer import PPOTrainer
 from mlagents.trainers.ppo.optimizer_torch import PPOSettings
+from mlagents.trainers.poca.trainer import POCATrainer
+from mlagents.trainers.poca.optimizer_torch import POCASettings
 from mlagents.trainers.torch_entities.layers import LinearEncoder, Swish
 
 OBSERVATIONS = 21
@@ -47,5 +49,29 @@ class ArenaPPOTrainer(PPOTrainer):
         return optimizer
 
 
+class ArenaPOCATrainer(POCATrainer):
+    @staticmethod
+    def get_trainer_name():
+        return "arena_poca"
+
+    def create_policy(self, parsed_behavior_id, behavior_spec):
+        if (len(behavior_spec.observation_specs) != 1
+                or behavior_spec.observation_specs[0].shape != (65,)
+                or behavior_spec.action_spec.continuous_size != 0
+                or tuple(behavior_spec.action_spec.discrete_branches) != (5,)):
+            raise ValueError("Expected team-v1-65-5-zone-worker21: vector65, discrete[5]")
+        network = self.trainer_settings.network_settings
+        if network.hidden_units != 128 or network.num_layers != 2 or network.memory is not None:
+            raise ValueError("Team tactics uses FC128/ReLU/FC128/ReLU without memory")
+        policy = super().create_policy(parsed_behavior_id, behavior_spec)
+        use_relu(policy.actor)
+        return policy
+
+    def create_optimizer(self):
+        optimizer = super().create_optimizer()
+        use_relu(optimizer.critic)
+        return optimizer
+
+
 def register():
-    return {"arena_ppo": ArenaPPOTrainer}, {"arena_ppo": PPOSettings}
+    return {"arena_ppo": ArenaPPOTrainer, "arena_poca": ArenaPOCATrainer}, {"arena_ppo": PPOSettings, "arena_poca": POCASettings}
