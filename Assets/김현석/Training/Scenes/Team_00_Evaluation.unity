@@ -158,7 +158,7 @@ MonoBehaviour:
   hideOtherArenaVisuals: 1
   evaluation: 1
   evaluationRounds: 100
-  candidateModel: {fileID: 5022602860645237092, guid: ec4bac61be41ddf47a965888a38e4b40, type: 3}
+  candidateModel: {fileID: 5022602860645237092, guid: 3fb1a846276e99e438bc272718f9d4c5, type: 3}
   opponentModel: {fileID: 0}
   candidateBaseline: 0
   opponentBaseline: 0
