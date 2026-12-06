@@ -35,6 +35,11 @@ namespace Reinforce.LearningIntegration
             if (!Running) return;
             var command = (TeamCommand)actions.DiscreteActions[0];
             if (!Arena.CommandAllowed(Slot, command)) command = TeamCommand.Autonomous;
+            SetCommand(command);
+        }
+
+        internal void SetCommand(TeamCommand command)
+        {
             if (command != Command) { Command = command; CommandSince = Arena.Elapsed; }
         }
 

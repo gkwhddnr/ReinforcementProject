@@ -14,14 +14,20 @@ namespace Reinforce.Training
         public const int Members = 3, Participants = 6, Observations = 65, Commands = 5;
         public const float DecisionSeconds = 0.5f, MatchSeconds = 300f, SupportMeters = 5f;
         public const float ArenaSpacing = 512f;
-        public const int TacticsRevision = 2;
+        public const int TacticsRevision = 3;
         public const float TacticsApproachLimit = 0.03f;
 
-        public static float TacticsSpawnScale(int completedRounds, bool evaluation)
+        public static float TacticsSpawnScale(int spawnPair, int cycle, bool evaluation)
         {
-            if (evaluation || completedRounds >= 16) return 1f;
-            return completedRounds < 8 ? 0.55f : 0.78f;
+            // Keep the same distance when a layout swaps sides, then rotate the medium-distance pairs.
+            return !evaluation && (spawnPair + cycle / 2) % 4 == 0 ? 0.78f : 1f;
         }
+
+        public static bool IsSupport(TeamCommand command) =>
+            command == TeamCommand.SupportFirst || command == TeamCommand.SupportSecond;
+
+        public static bool YieldsToCombat(TeamLesson lesson, TeamCommand command) =>
+            lesson == TeamLesson.Tactics && (command == TeamCommand.Rally || IsSupport(command));
 
         public static int Ally(int member, int slot)
         {

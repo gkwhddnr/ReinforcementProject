@@ -36,6 +36,7 @@ namespace Reinforce.LearningIntegration
         private readonly bool[] disabled = new bool[6];
         private readonly float[] maximumHealth = new float[6], sentRewards = new float[2], outside = new float[6];
         private readonly int[] commands = new int[10];
+        private readonly int[] supportCombatTransitions = new int[2];
         private readonly bool[] startedInside = new bool[6], zoneDeaths = new bool[6];
         private readonly float[] firstEntry = new float[6];
         private readonly float[] survival = new float[6];
@@ -163,6 +164,7 @@ namespace Reinforce.LearningIntegration
             Array.Clear(survival, 0, 6); Array.Clear(shotCounts, 0, 6); Array.Clear(hitCounts, 0, 6);
             candidateTeam = world.evaluation ? CompletedRounds % 2 : 0;
             Array.Clear(sentRewards, 0, 2); Array.Clear(outside, 0, 6); Array.Clear(commands, 0, 10);
+            Array.Clear(supportCombatTransitions, 0, 2);
             Array.Clear(zoneDeaths, 0, 6);
             Array.Clear(visible, 0, visible.Length);
             foreach (var group in groups) group.Dispose();
@@ -181,8 +183,9 @@ namespace Reinforce.LearningIntegration
             // Each evaluation pair is repeated with candidate sides swapped and exactly the same simulation seed.
             int schedule = world.evaluation ? CompletedRounds / 2 : CompletedRounds + arenaIndex;
             spawnPair = schedule % pairCount;
-            bool flip = !world.evaluation && (schedule / pairCount) % 2 == 1;
-            spawnScale = world.lesson == TeamLesson.Tactics ? TeamTactics.TacticsSpawnScale(CompletedRounds, world.evaluation) : 1f;
+            int cycle = schedule / pairCount;
+            bool flip = !world.evaluation && cycle % 2 == 1;
+            spawnScale = world.lesson == TeamLesson.Tactics ? TeamTactics.TacticsSpawnScale(spawnPair, cycle, world.evaluation) : 1f;
             Vector3[] positions = ResolveSpawns(spawns, spawnPair, flip, schedule, spawnScale);
             for (int i = 0; i < 6; i++)
             {
@@ -251,13 +254,14 @@ namespace Reinforce.LearningIntegration
         }
 
         // Geometry validation in Edit Mode creates no Agents and executes no policy/inference.
-        public Vector3[] ValidateSpawnLayout(int pair, bool heldout, int schedule, TeamLesson lesson, int completedRounds = 16)
+        public Vector3[] ValidateSpawnLayout(int pair, bool heldout, int schedule, TeamLesson lesson)
         {
             bounds = environment.TerrainCollider.bounds;
             filter = new NavMeshQueryFilter { agentTypeID = surface.agentTypeID, areaMask = NavMesh.AllAreas };
             var source = lesson == TeamLesson.Combat ? (heldout ? combatEvaluationSpawns : combatSpawns) : (heldout ? evaluationSpawns : trainingSpawns);
-            float scale = lesson == TeamLesson.Tactics ? TeamTactics.TacticsSpawnScale(completedRounds, heldout) : 1f;
-            return ResolveSpawns(source, pair, !heldout && (schedule / (source.Length / 2)) % 2 == 1, schedule, scale);
+            int cycle = schedule / (source.Length / 2);
+            float scale = lesson == TeamLesson.Tactics ? TeamTactics.TacticsSpawnScale(pair, cycle, heldout) : 1f;
+            return ResolveSpawns(source, pair, !heldout && cycle % 2 == 1, schedule, scale);
         }
 
         private float GroundHeight(Vector3 position)
@@ -291,9 +295,14 @@ namespace Reinforce.LearningIntegration
             {
                 if (!bodies[i].Actor.Alive) continue;
                 TeamCommand command = agents[i].Command;
-                if (!CommandAllowed(i, command)) command = TeamCommand.Autonomous;
+                if (!CommandAllowed(i, command, out bool interruptedSupport)) command = TeamCommand.Autonomous;
+                if (interruptedSupport)
+                {
+                    agents[i].SetCommand(TeamCommand.Autonomous);
+                    supportCombatTransitions[i / 3]++;
+                }
                 Vector3 goal = flag.position; float arrival = CapturePointRound.Radius;
-                if (command == TeamCommand.SupportFirst || command == TeamCommand.SupportSecond)
+                if (TeamTactics.IsSupport(command))
                 {
                     goal = bodies[i / 3 * 3 + TeamTactics.Ally(i % 3, command == TeamCommand.SupportFirst ? 0 : 1)].Position;
                     arrival = TeamTactics.SupportMeters;
@@ -374,7 +383,8 @@ namespace Reinforce.LearningIntegration
                     zoneDeaths = (bool[])zoneDeaths.Clone(),
                     survivalSeconds = (float[])survival.Clone(), shots = (int[])shotCounts.Clone(), actualHits = (int[])hitCounts.Clone(),
                     engagements = PairTotals(false), coverEngagements = PairTotals(true),
-                    commandTicks = (int[])commands.Clone(), failedPlans = SumPlans(true), successfulPlans = SumPlans(false)
+                    commandTicks = (int[])commands.Clone(), supportCombatTransitions = (int[])supportCombatTransitions.Clone(),
+                    failedPlans = SumPlans(true), successfulPlans = SumPlans(false)
                 });
                 foreach (var agent in agents) agent.Running = false;
                 foreach (var worker in workers) worker.Running = false;
@@ -438,12 +448,20 @@ namespace Reinforce.LearningIntegration
             }
         }
 
-        public bool CommandAllowed(int slot, TeamCommand command)
+        public bool CommandAllowed(int slot, TeamCommand command) => CommandAllowed(slot, command, out _);
+
+        private bool CommandAllowed(int slot, TeamCommand command, out bool interruptedSupport)
         {
+            interruptedSupport = false;
             if (command < TeamCommand.Autonomous || command > TeamCommand.Retreat) return false;
             if (command == TeamCommand.Retreat) return zone.ZoneEnabled;
-            if (world.lesson == TeamLesson.Tactics && command == TeamCommand.Rally) return !HasLiveTarget(slot);
-            if (command != TeamCommand.SupportFirst && command != TeamCommand.SupportSecond) return true;
+            bool support = TeamTactics.IsSupport(command);
+            if (TeamTactics.YieldsToCombat(world.lesson, command) && HasLiveTarget(slot))
+            {
+                interruptedSupport = support;
+                return false;
+            }
+            if (!support) return true;
             return bodies[slot / 3 * 3 + TeamTactics.Ally(slot % 3, command == TeamCommand.SupportFirst ? 0 : 1)].Actor.Alive;
         }
 

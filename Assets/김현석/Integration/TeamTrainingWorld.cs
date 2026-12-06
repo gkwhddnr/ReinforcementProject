@@ -22,7 +22,7 @@ namespace Reinforce.LearningIntegration
         public bool[] startedInside, zoneDeaths;
         public float[] survivalSeconds;
         public int[] shots, actualHits, engagements, coverEngagements;
-        public int[] commandTicks, failedPlans, successfulPlans;
+        public int[] commandTicks, supportCombatTransitions, failedPlans, successfulPlans;
     }
 
     [DefaultExecutionOrder(-10000), DisallowMultipleComponent]
@@ -125,7 +125,7 @@ namespace Reinforce.LearningIntegration
                         throw new InvalidOperationException($"Trainer stage {trainerStage} does not match scene stage {(int)lesson}.");
                     if (lesson == TeamLesson.Tactics &&
                         Academy.Instance.EnvironmentParameters.GetWithDefault("team_tactics_revision", 1) != TeamTactics.TacticsRevision)
-                        throw new InvalidOperationException("Use the updated Tactics configuration with team_tactics_revision: 2.");
+                        throw new InvalidOperationException($"Use the updated Tactics configuration with team_tactics_revision: {TeamTactics.TacticsRevision}.");
                 }
                 if (resetRequested)
                 {
@@ -180,7 +180,7 @@ namespace Reinforce.LearningIntegration
                 map = arenas[0].environment.MapId, mapVersion = arenas[0].environment.MapVersion,
                 navigation = "NavMesh path + existing CharacterController; frozen PPO after arrival or Autonomous",
                 rewardVersion = lesson == TeamLesson.Tactics
-                    ? "team-tactics-v2: terminal1 damage0.3 approach0.03-precontact rally-yields spawn55-78-100"
+                    ? "team-tactics-v3: terminal1 damage0.3 approach0.03-precontact rally-support-yield spawn78-100-mix"
                     : "team-v1: terminal1 damage0.3 approach0.1-only-Tactics",
                 zoneConfiguration = JsonUtility.ToJson(arenas[0].zone)
             }, true));

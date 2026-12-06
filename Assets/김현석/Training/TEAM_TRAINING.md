@@ -67,13 +67,13 @@ CUDA_VISIBLE_DEVICES=0 .venv/bin/mlagents-learn \
 | 단계 | PC 씬 | 목적 | 초기 예산 |
 | --- | --- | --- | --- |
 | 1 Combat | `Team_01_Combat_16` | 근거리 전투·지원 선택, 팀 보상 연결 | 100,000 |
-| 2 Tactics | `Team_02_Tactics_16` | 먼 스폰에서 중앙 집결·아군 지원 판단 | 200,000 |
+| 2 Tactics | `Team_02_Tactics_16` | 실전 거리에서 중앙 집결·아군 지원·교전 전환 판단 | 100,000 |
 | 3 Zone | `Team_03_Zone_16` | 자기장 축소·피해를 포함한 후퇴·교전 판단 | 200,000 |
 | 4 SelfPlay | `Team_04_SelfPlay_16` | 최근·과거 상대 정책과 자가대전 | 500,000 |
 
 1~3단계의 B팀은 같은 Zone 하위 모델과 고정된 규칙 상위를 쓴다. Combat에서는 자율 전투, 이후에는 미발견 시 집결·적 발견 시 자율 전투·자기장 밖에서 후퇴다. 4단계는 양 팀 상위를 자가대전으로 연결한다.
 
-Combat은 깃발 양쪽 약 7.5m 팀 중심에서 시작한다. 평가는 약 8.5m와 다른 각도를 사용한다. 멤버 위치는 이격·충돌·NavMesh를 검사하므로 각 캐릭터의 정확한 거리는 다르다. 2~4단계는 기존 맵의 훈련 16쌍과 보류 평가 10쌍을 분리한다. Tactics는 초반 훈련 배치를 중앙 쪽으로 당겨 시작한다. Zone/SelfPlay에는 기존 배치를 사용한다.
+Combat은 깃발 양쪽 약 7.5m 팀 중심에서 시작한다. 평가는 약 8.5m와 다른 각도를 사용한다. 멤버 위치는 이격·충돌·NavMesh를 검사하므로 각 캐릭터의 정확한 거리는 다르다. 2~4단계는 기존 맵의 훈련 16쌍과 보류 평가 10쌍을 분리한다. Tactics 003은 중간 거리와 실전 거리를 혼합한다. Zone/SelfPlay의 훈련 배치는 기존 거리를 사용한다.
 
 예산은 수렴 보장이 아니다. 스텝은 **상위 에이전트별 결정 수의 합계**이며 게임 시간·에피소드·기존 개인 PPO 스텝과 구분한다. 상위 결정은 시뮬레이션 0.5초마다, 1~3단계 학습 측 상위 에이전트는 48명이다. 각 단계 완료 후 평가를 통과해야 다음 단계로 간다.
 
@@ -92,21 +92,35 @@ CUDA_VISIBLE_DEVICES=0 .venv/bin/mlagents-learn \
 
 ## 2. 집결·지원 판단
 
-PC는 **Team_02_Tactics_16**을 열고 `Training Run Id=team-v1-tactics-002`로 맞춘다. Tactics 002는 새 보상과 배치에서 **Combat 001**의 상위 체크포인트로 시작한다.
+PC는 **Team_02_Tactics_16**을 열고 `Training Run Id=team-v1-tactics-003`, `Lesson=Tactics`, `Evaluation=꺼짐`, `Seed=42`로 맞춘다. 경기장 16개에서 3대3 경기가 하나의 Unity 인스턴스 안에서 병렬로 진행된다. 하위 Worker Model에는 기존 Zone 001의 `DuelPPO.onnx`를 사용한다.
 
-Tactics 001의 24,958·49,974·최종 모델은 같은 배치에서 각각 37%·34%·26% 승률을 냈다. 집결 명령의 비중은 33.5%에서 64.8%까지 늘었다. 집결 이동 중에는 사격하지 않았고 첫 교전 뒤에도 중앙 접근 보상이 가능했다. Tactics 002에서는 살아 있는 적을 직접 탐지하면 자율 전투로 제어권을 돌려주고, 첫 탐지 또는 전투 피해 이후 그 팀의 중앙 접근 보상을 끈다.
+Tactics 002의 124,852스텝이 규칙 상대에게 50승 50패를 기록했다. Tactics 003은 이 상위 체크포인트에서 이어 학습한다. 집결과 지원 이동 중 **살아 있는 적을 직접 탐지하면 다음 물리 틱에 자율 전투로 전환**한다. 진행 중이던 지원 명령은 이때 해제하고 다음 상위 결정에서 새 명령을 선택한다. 경기 로그의 `supportCombatTransitions`에 자동 전환 횟수를 팀별로 기록한다.
 
-각 훈련 경기장의 1~8경기는 기존 거리의 55%, 9~16경기는 78%, 17경기부터는 기존 100% 배치를 사용한다. 실제 스폰은 NavMesh 투영과 충돌 검사 후 정한다. 재개할 때 학습 상태는 이어지며 경기장 배치는 근거리부터 다시 진행된다.
+첫 경기부터 16개 중 **12개는 기존 거리(100%)**, **4개는 중간 거리(78%)**로 시작한다. 경기장별 진행에 따라 혼합 배치를 순환하고, 같은 배치가 양 진영에 적용된 뒤 중간 거리로 선택할 배치를 바꾼다. 실제 스폰은 NavMesh 투영과 충돌 검사 후 정한다. 보상과 관측·행동 스키마는 002와 같다. 우선 **10만 상위 스텝**을 학습하고 **1만 스텝마다** 체크포인트를 저장한다.
+
+서버 주피터 터미널에서 아래 블록을 실행한다. 124,852스텝 `.pt`를 별도 초기화 폴더에 준비하고, 복사본이 원본과 일치할 때 학습을 시작한다.
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 .venv/bin/mlagents-learn \
-  "Assets/김현석/Training/Data/team-tactics.yaml" \
-  --results-dir="$trainer_dir" --run-id=team-v1-tactics-002 \
-  --initialize-from=team-v1-combat-001 \
-  --num-envs=1 --base-port=5004 --seed=42 --torch-device=cuda:0 --timeout-wait=300
+cd /workspace/data4/khs/Github/ReinforcementProject
+trainer_dir="Assets/김현석/PresentationArchives/Trainer"
+init_run="team-v1-tactics-002-selected-124852"
+source_pt="$trainer_dir/team-v1-tactics-002/SquadTactics/SquadTactics-124852.pt"
+init_dir="$trainer_dir/$init_run/SquadTactics"
+
+if test -s "$source_pt" && mkdir -p "$init_dir" &&
+   { test -e "$init_dir/checkpoint.pt" || cp "$source_pt" "$init_dir/checkpoint.pt"; } &&
+   cmp -s "$source_pt" "$init_dir/checkpoint.pt"; then
+  CUDA_VISIBLE_DEVICES=0 .venv/bin/mlagents-learn \
+    "Assets/김현석/Training/Data/team-tactics.yaml" \
+    --results-dir="$trainer_dir" --run-id=team-v1-tactics-003 \
+    --initialize-from="$init_run" \
+    --num-envs=1 --base-port=5004 --seed=42 --torch-device=cuda:0 --timeout-wait=300
+else
+  printf '%s\n' 'Check the 124852 source checkpoint and the initialization copy.' >&2
+fi
 ```
 
-Lesson=Tactics로 업데이트한 코드에서 기준팀과 학습팀을 각각 평가한다. 보류된 평가 배치는 기존 거리 그대로다. Tactics 001 기준팀 로그가 있다면 002와 버전이 다르므로, 기준팀도 같은 코드에서 다시 평가한다. 깃발은 집결 목표이며 승리 조건은 전멸 또는 제한 시간 판정이다.
+Lesson=Tactics로 003 코드에서 Rule 기준팀, 002의 124,852 모델, 003 학습팀을 같은 조건에서 각각 평가한다. 보류 평가에는 기존 거리(100%)를 사용한다. Rule과 002 모델을 같은 003 코드에서 평가하면 실행 규칙 변경의 효과와 추가 학습의 효과를 구분할 수 있다. 깃발은 집결 목표이며 승리 조건은 전멸 또는 제한 시간 판정이다.
 
 ## 3. 자기장 대응
 
@@ -116,7 +130,7 @@ PC: **Team_03_Zone_16**, `Training Run Id=team-v1-zone-001`.
 CUDA_VISIBLE_DEVICES=0 .venv/bin/mlagents-learn \
   "Assets/김현석/Training/Data/team-zone.yaml" \
   --results-dir="$trainer_dir" --run-id=team-v1-zone-001 \
-  --initialize-from=team-v1-tactics-002 \
+  --initialize-from=team-v1-tactics-003 \
   --num-envs=1 --base-port=5004 --seed=42 --torch-device=cuda:0 --timeout-wait=300
 ```
 
@@ -138,7 +152,7 @@ CUDA_VISIBLE_DEVICES=0 .venv/bin/mlagents-learn \
 
 ## 저장·재개·중간 모델
 
-본 학습은 **25,000 상위 스텝마다** `.onnx`와 `.pt`를 저장하고 단계 전체 체크포인트를 유지할 개수로 설정했다. 처리한 trajectory 때문에 파일명 스텝은 정확한 배수와 다를 수 있다. 종료 시 최종 모델도 저장한다.
+체크포인트는 Tactics 003에서 **10,000 상위 스텝마다**, 다른 단계에서 **25,000 상위 스텝마다** `.onnx`와 `.pt`를 저장한다. 처리한 trajectory 때문에 파일명 스텝은 정확한 배수와 다를 수 있다. 종료 시 최종 모델도 저장한다.
 
 ```text
 PresentationArchives/Trainer/<run-id>/
@@ -194,7 +208,7 @@ Combat은 baseline 없이 기본 연결 기준을 검사할 수 있다. 이후 �
 
 행동 `[5]`: 0=자율 전투, 1=집결, 2/3=아군 슬롯 1/2 지원, 4=안전지대 후퇴. 사망 아군 지원과 자기장이 없는 단계의 후퇴는 마스킹한다. 현재 탐지 정보만 팀에 공유하며 상위 공유 정보로 하위의 적 관측·사격 조건을 조작하지 않는다.
 
-팀 결과는 승리 +1/패배 -1/무승부0이다. 전투 피해에는 `±0.3×실제 적용 피해/피해 팀 시작 총체력`을 사용하며 자기장 피해는 자기 팀에만 음의 보상을 준다. 양·음의 피해 보상은 각각 팀당 0.3으로 제한한다. Tactics 002의 중앙 접근은 팀이 처음 적을 탐지하거나 전투 피해를 주고받기 전, 가장 가까운 생존자의 최단 거리 기록 갱신에만 경기 전체 최대 +0.03을 준다. 이후 적이 시야에서 사라져도 보상은 재개되지 않는다. 생존시간·명령 선택·진형 자체에는 보상을 주지 않는다.
+팀 결과는 승리 +1/패배 -1/무승부0이다. 전투 피해에는 `±0.3×실제 적용 피해/피해 팀 시작 총체력`을 사용하며 자기장 피해는 자기 팀에만 음의 보상을 준다. 양·음의 피해 보상은 각각 팀당 0.3으로 제한한다. Tactics의 중앙 접근은 팀이 처음 적을 탐지하거나 전투 피해를 주고받기 전, 가장 가까운 생존자의 최단 거리 기록 갱신에만 경기 전체 최대 +0.03을 준다. 이후 적이 시야에서 사라져도 보상은 재개되지 않는다. 생존시간·명령 선택·진형 자체에는 보상을 주지 않는다.
 
 전멸 또는 300초에 종료한다. 시간 종료는 생존자 수 → 남은 체력비율 합계 → 같으면 무승부다. 한 물리 스텝의 사격·자기장 결과를 처리한 뒤 판정한다. 사격 우선순위는 6명 사이에서 순환하며 완전한 동시 사격 모델은 아니다. 선탈락 상위 Agent는 비활성화하고 팀 경기는 계속한다. 실제 종료는 EndGroupEpisode, 통신 환경 리셋은 GroupEpisodeInterrupted다.
 

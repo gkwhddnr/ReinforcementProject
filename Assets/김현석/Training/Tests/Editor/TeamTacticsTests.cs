@@ -82,15 +82,37 @@ namespace Reinforce.Training.Tests
             Assert.That(rewards.ApproachReward, Is.EqualTo(new[] { 0f, 0f }));
         }
 
-        [TestCase(0, false, 0.55f)]
-        [TestCase(7, false, 0.55f)]
-        [TestCase(8, false, 0.78f)]
-        [TestCase(15, false, 0.78f)]
-        [TestCase(16, false, 1f)]
-        [TestCase(0, true, 1f)]
-        public void TacticsSpawnDistanceGrowsWithoutChangingEvaluation(int rounds, bool evaluation, float scale)
+        [Test]
+        public void TacticsMixesTwelveFullDistanceArenasAndFourMediumWhileRotatingLayouts()
         {
-            Assert.That(TeamTactics.TacticsSpawnScale(rounds, evaluation), Is.EqualTo(scale));
+            var mediumByLayout = new int[16];
+            for (int cycle = 0; cycle < 8; cycle += 2)
+            {
+                int medium = 0;
+                for (int pair = 0; pair < 16; pair++)
+                {
+                    float scale = TeamTactics.TacticsSpawnScale(pair, cycle, false);
+                    Assert.That(TeamTactics.TacticsSpawnScale(pair, cycle + 1, false), Is.EqualTo(scale));
+                    Assert.That(TeamTactics.TacticsSpawnScale(pair, cycle, true), Is.EqualTo(1f));
+                    if (scale == 0.78f) { medium++; mediumByLayout[pair]++; }
+                    else Assert.That(scale, Is.EqualTo(1f));
+                }
+                Assert.That(medium, Is.EqualTo(4));
+            }
+            Assert.That(mediumByLayout, Is.All.EqualTo(1));
+        }
+
+        [TestCase(TeamLesson.Tactics, TeamCommand.Rally, true)]
+        [TestCase(TeamLesson.Tactics, TeamCommand.SupportFirst, true)]
+        [TestCase(TeamLesson.Tactics, TeamCommand.SupportSecond, true)]
+        [TestCase(TeamLesson.Tactics, TeamCommand.Autonomous, false)]
+        [TestCase(TeamLesson.Tactics, TeamCommand.Retreat, false)]
+        [TestCase(TeamLesson.Combat, TeamCommand.SupportFirst, false)]
+        [TestCase(TeamLesson.Zone, TeamCommand.SupportFirst, false)]
+        [TestCase(TeamLesson.SelfPlay, TeamCommand.SupportSecond, false)]
+        public void ContactInterruptsTacticsRallyAndSupportOnly(TeamLesson lesson, TeamCommand command, bool expected)
+        {
+            Assert.That(TeamTactics.YieldsToCombat(lesson, command), Is.EqualTo(expected));
         }
 
         [Test]
