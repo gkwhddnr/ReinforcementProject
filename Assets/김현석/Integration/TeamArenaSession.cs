@@ -141,9 +141,15 @@ namespace Reinforce.LearningIntegration
             if (world.evaluation)
             {
                 var model = team == candidate ? world.candidateModel : world.opponentModel;
-                behavior.Model = model;
-                behavior.BehaviorType = model ? BehaviorType.InferenceOnly : BehaviorType.HeuristicOnly;
-                behavior.InferenceDevice = InferenceDevice.Burst;
+                // Each setter reloads the policy, so never clear the model while in InferenceOnly.
+                if (!model && behavior.BehaviorType != BehaviorType.HeuristicOnly)
+                    behavior.BehaviorType = BehaviorType.HeuristicOnly;
+                if (behavior.InferenceDevice != InferenceDevice.Burst)
+                    behavior.InferenceDevice = InferenceDevice.Burst;
+                if (behavior.Model != model)
+                    behavior.Model = model;
+                if (model && behavior.BehaviorType != BehaviorType.InferenceOnly)
+                    behavior.BehaviorType = BehaviorType.InferenceOnly;
             }
             else behavior.BehaviorType = team == 0 || world.lesson == TeamLesson.SelfPlay ? BehaviorType.Default : BehaviorType.HeuristicOnly;
         }

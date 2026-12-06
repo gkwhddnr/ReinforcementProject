@@ -2,11 +2,61 @@ using System;
 using System.IO;
 using System.Reflection;
 using NUnit.Framework;
+using Unity.MLAgents;
+using Unity.MLAgents.Actuators;
+using Unity.MLAgents.Policies;
+using UnityEditor;
+using UnityEngine;
 
 namespace Reinforce.Training.Tests
 {
     public sealed class EvaluationModelSelectionTests
     {
+        [Test]
+        public void TeamEvaluationCanSwapAnInitializedAgentBetweenModelAndRule()
+        {
+            var fixture = new GameObject("Team evaluation policy test");
+            fixture.SetActive(false);
+            try
+            {
+                Type worldType = Type.GetType("Reinforce.LearningIntegration.TeamTrainingWorld, Assembly-CSharp", true);
+                Type arenaType = Type.GetType("Reinforce.LearningIntegration.TeamArenaSession, Assembly-CSharp", true);
+                var world = fixture.AddComponent(worldType);
+                worldType.GetField("evaluation").SetValue(world, true);
+                var candidateField = worldType.GetField("candidateModel");
+                var model = AssetDatabase.LoadAssetAtPath(
+                    "Assets/김현석/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO.onnx",
+                    candidateField.FieldType);
+                Assert.IsNotNull(model);
+                candidateField.SetValue(world, model);
+                var arena = fixture.AddComponent(arenaType);
+                arenaType.GetField("world", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(arena, world);
+                var configure = arenaType.GetMethod("ConfigurePolicy", BindingFlags.Instance | BindingFlags.NonPublic);
+
+                var participant = new GameObject("Participant");
+                participant.transform.SetParent(fixture.transform);
+                var behavior = participant.AddComponent<BehaviorParameters>();
+                behavior.BrainParameters.VectorObservationSize = 21;
+                behavior.BrainParameters.ActionSpec = ActionSpec.MakeDiscrete(5, 3, 2, 3);
+                configure.Invoke(arena, new object[] { behavior, 0, 0 });
+                participant.AddComponent<Agent>().LazyInitialize();
+                Assert.AreEqual(BehaviorType.InferenceOnly, behavior.BehaviorType);
+
+                configure.Invoke(arena, new object[] { behavior, 0, 1 });
+                Assert.AreEqual(BehaviorType.HeuristicOnly, behavior.BehaviorType);
+                Assert.IsNull(typeof(BehaviorParameters).GetProperty("Model").GetValue(behavior));
+
+                configure.Invoke(arena, new object[] { behavior, 0, 0 });
+                Assert.AreEqual(BehaviorType.InferenceOnly, behavior.BehaviorType);
+                Assert.AreSame(model, typeof(BehaviorParameters).GetProperty("Model").GetValue(behavior));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(fixture);
+                if (Academy.IsInitialized) Academy.Instance.Dispose();
+            }
+        }
+
         [Test]
         public void LatestModelUsesNumericRunOrderAndSkipsMissingFinalModelsAndOtherStages()
         {
