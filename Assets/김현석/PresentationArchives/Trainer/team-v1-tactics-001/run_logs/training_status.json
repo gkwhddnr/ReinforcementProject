@@ -1,0 +1,104 @@
+{
+    "team_stage": {
+        "lesson_num": 0
+    },
+    "SquadTactics": {
+        "checkpoints": [
+            {
+                "steps": 24958,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-24958.onnx",
+                "reward": 0.0,
+                "creation_time": 1796532599.9199383,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-24958.pt"
+                ]
+            },
+            {
+                "steps": 49974,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-49974.onnx",
+                "reward": null,
+                "creation_time": 1796532796.294303,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-49974.pt"
+                ]
+            },
+            {
+                "steps": 74995,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-74995.onnx",
+                "reward": 0.0,
+                "creation_time": 1796532993.11313,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-74995.pt"
+                ]
+            },
+            {
+                "steps": 99928,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-99928.onnx",
+                "reward": 0.0,
+                "creation_time": 1796533203.2551293,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-99928.pt"
+                ]
+            },
+            {
+                "steps": 124990,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-124990.onnx",
+                "reward": 0.0,
+                "creation_time": 1796533407.1533418,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-124990.pt"
+                ]
+            },
+            {
+                "steps": 149916,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-149916.onnx",
+                "reward": 0.0,
+                "creation_time": 1796533611.1556692,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-149916.pt"
+                ]
+            },
+            {
+                "steps": 174928,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-174928.onnx",
+                "reward": 0.0,
+                "creation_time": 1796533823.0873506,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-174928.pt"
+                ]
+            },
+            {
+                "steps": 199977,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-199977.onnx",
+                "reward": 0.0,
+                "creation_time": 1796534031.2325988,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-199977.pt"
+                ]
+            },
+            {
+                "steps": 200011,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-200011.onnx",
+                "reward": 0.0,
+                "creation_time": 1796534031.286015,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-200011.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 200011,
+            "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics.onnx",
+            "reward": 0.0,
+            "creation_time": 1796534031.286015,
+            "auxillary_file_paths": [
+                "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/team-v1-tactics-001/SquadTactics/SquadTactics-200011.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.2.0.dev0",
+        "torch_version": "2.8.0+cu128"
+    }
+}
