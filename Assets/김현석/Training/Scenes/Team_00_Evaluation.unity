@@ -153,12 +153,12 @@ MonoBehaviour:
   - {fileID: 1313912194}
   workerSettings: {fileID: 11400000, guid: f61b5bb7a46f84369845be41821db9f7, type: 2}
   workerModel: {fileID: 5022602860645237092, guid: 1628b913ca8af7b4094dd8be7d5193b4, type: 3}
-  trainingRunId: team-v1-zone-001-rule
+  trainingRunId: team-v1-zone-001-tactic
   seed: 42
   hideOtherArenaVisuals: 1
   evaluation: 1
   evaluationRounds: 100
-  candidateModel: {fileID: 0}
+  candidateModel: {fileID: 5022602860645237092, guid: f0a493a51add4fa4bac28149e4037095, type: 3}
   opponentModel: {fileID: 0}
   candidateBaseline: 0
   opponentBaseline: 0
