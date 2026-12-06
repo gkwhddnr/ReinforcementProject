@@ -129,7 +129,7 @@ namespace Reinforce.LearningIntegration.Editor
             world.trainingRunId = lesson switch
             {
                 TeamLesson.Tactics => "team-v1-tactics-003",
-                TeamLesson.Zone => "team-v1-zone-002",
+                TeamLesson.Zone => "team-v1-zone-003",
                 _ => $"team-v1-{Key(lesson)}-001"
             };
             world.workerSettings = AssetDatabase.LoadAssetAtPath<LearningSettings>(OutdoorArenaLearningEditor.SettingsPath);
@@ -197,7 +197,7 @@ namespace Reinforce.LearningIntegration.Editor
                         throw new InvalidOperationException("Arena grid overlaps.");
                 }
                 for (int i = 0; i < 64; i++) { world.arenas[0].ValidateSpawnLayout(i % (lesson == TeamLesson.Combat ? 6 : 16), false, i, lesson); layouts++; }
-                if (lesson == TeamLesson.Tactics)
+                if (lesson is TeamLesson.Tactics or TeamLesson.Zone)
                     for (int i = 64; i < 128; i++)
                     {
                         world.arenas[0].ValidateSpawnLayout(i % 16, false, i, lesson);

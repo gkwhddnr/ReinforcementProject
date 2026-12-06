@@ -52,6 +52,7 @@ namespace Reinforce.LearningIntegration
         private float spawnScale;
         private int zoneStartOffsetSeconds;
         private float zoneStartRadius;
+        private ZoneStartMode zoneStartMode;
         private double elapsed;
         private bool initialized, running, disposed;
         public double Elapsed => elapsed;
@@ -189,6 +190,10 @@ namespace Reinforce.LearningIntegration
             bool flip = !world.evaluation && cycle % 2 == 1;
             spawnScale = world.lesson == TeamLesson.Tactics ? TeamTactics.TacticsSpawnScale(spawnPair, cycle, world.evaluation) : 1f;
             Vector3[] positions = ResolveSpawns(spawns, spawnPair, flip, schedule, spawnScale);
+            zoneStartMode = world.lesson == TeamLesson.Zone
+                ? TeamTactics.ZoneStart(spawnPair, cycle, world.evaluation, world.zonePressureEvaluation)
+                : ZoneStartMode.Standard;
+            PrepareZone(positions, zoneStartMode);
             for (int i = 0; i < 6; i++)
             {
                 var body = bodies[i];
@@ -208,9 +213,6 @@ namespace Reinforce.LearningIntegration
                 groups[i / 3].RegisterAgent(agents[i]);
                 agents[i].Running = workers[i].Running = true;
             }
-            bool zonePressure = world.lesson == TeamLesson.Zone &&
-                TeamTactics.UsesZonePressure(spawnPair, cycle, world.evaluation, world.zonePressureEvaluation);
-            PrepareZone(positions, zonePressure);
             if (world.evaluation)
             {
                 pairMetrics = new DuelMetrics[9];
@@ -224,24 +226,34 @@ namespace Reinforce.LearningIntegration
             Physics.SyncTransforms(); running = true;
         }
 
-        private void PrepareZone(Vector3[] spawns, bool pressure)
+        private void PrepareZone(Vector3[] spawns, ZoneStartMode mode)
         {
             zone.ResetZone();
             zoneStartOffsetSeconds = 0;
-            if (pressure)
+            if (mode != ZoneStartMode.Standard)
             {
-                float outermost = 0f;
-                foreach (Vector3 spawn in spawns)
-                    outermost = Mathf.Max(outermost, Vector3.ProjectOnPlane(spawn - zone.ZoneCenter, Vector3.up).magnitude);
-                float startRadius = outermost + 2f;
-                // Advance only the zone clock. The round and damage exposure start after the spawn setup.
+                float first = 0f, second = 0f;
+                for (int i = 0; i < TeamTactics.Members; i++)
+                {
+                    first = Mathf.Max(first, Vector3.ProjectOnPlane(spawns[i] - zone.ZoneCenter, Vector3.up).magnitude);
+                    second = Mathf.Max(second, Vector3.ProjectOnPlane(spawns[i + TeamTactics.Members] - zone.ZoneCenter, Vector3.up).magnitude);
+                }
+                bool recovery = mode == ZoneStartMode.Recovery;
+                // Assign the farther spawn to the learning team so recovery always provides exposure.
+                if (recovery && second > first)
+                    for (int i = 0; i < TeamTactics.Members; i++)
+                        (spawns[i], spawns[i + TeamTactics.Members]) = (spawns[i + TeamTactics.Members], spawns[i]);
+                float outermost = Mathf.Max(first, second);
+                float startRadius = outermost + (recovery ? -3f : 2f);
+                // Advance the ring without applying damage before the round begins.
                 while (zone.CurrentRadius > startRadius && !zone.IsCompleted && zoneStartOffsetSeconds < TeamTactics.MatchSeconds)
                 {
                     zoneStartOffsetSeconds++;
                     zone.StepSimulation(1f, episode, zoneStartOffsetSeconds, Array.Empty<ShotActor>());
                 }
-                if (zone.CurrentRadius > startRadius || zone.CurrentRadius < outermost)
-                    throw new InvalidOperationException($"Arena {arenaIndex} has no safe pressure start for these spawns.");
+                float minimumRadius = recovery ? outermost - 4f : outermost;
+                if (zone.CurrentRadius > startRadius || zone.CurrentRadius < minimumRadius)
+                    throw new InvalidOperationException($"Arena {arenaIndex} has no valid {mode} start for these spawns.");
             }
             zoneStartRadius = zone.ZoneEnabled ? zone.CurrentRadius : 0f;
         }
@@ -288,10 +300,14 @@ namespace Reinforce.LearningIntegration
             int cycle = schedule / (source.Length / 2);
             float scale = lesson == TeamLesson.Tactics ? TeamTactics.TacticsSpawnScale(pair, cycle, heldout) : 1f;
             Vector3[] positions = ResolveSpawns(source, pair, !heldout && cycle % 2 == 1, schedule, scale);
-            if (lesson == TeamLesson.Zone && TeamTactics.UsesZonePressure(pair, cycle, heldout, true))
+            if (lesson == TeamLesson.Zone)
             {
-                PrepareZone(positions, true);
-                if (zoneStartOffsetSeconds <= 0) throw new InvalidOperationException("Zone pressure validation did not advance the ring.");
+                ZoneStartMode mode = TeamTactics.ZoneStart(pair, cycle, heldout, true);
+                PrepareZone(positions, mode);
+                if (mode != ZoneStartMode.Standard && zoneStartOffsetSeconds <= 0)
+                    throw new InvalidOperationException("Zone pressure validation did not advance the ring.");
+                if (mode == ZoneStartMode.Recovery && Array.FindIndex(positions, 0, TeamTactics.Members, zone.IsOutside) < 0)
+                    throw new InvalidOperationException("The learning team must start partly outside in Zone recovery.");
                 zone.ResetZone();
             }
             return positions;
@@ -361,14 +377,24 @@ namespace Reinforce.LearningIntegration
             zone.StepSimulation(Time.fixedDeltaTime, episode, time, zoneActors);
             elapsed = time; tick++;
             var health = new float[6];
+            int firstOutside = 0, secondOutside = 0;
             for (int i = 0; i < 6; i++)
             {
                 health[i] = bodies[i].Actor.Health;
                 if (!disabled[i]) survival[i] = (float)elapsed;
-                if (bodies[i].Actor.Alive && zone.IsOutside(bodies[i].Position)) outside[i] += Time.fixedDeltaTime;
+                if (bodies[i].Actor.Alive && zone.IsOutside(bodies[i].Position))
+                {
+                    outside[i] += Time.fixedDeltaTime;
+                    if (i < TeamTactics.Members) firstOutside++; else secondOutside++;
+                }
                 if (!startedInside[i] && firstEntry[i] < 0 && bodies[i].Actor.Alive &&
                     Vector3.ProjectOnPlane(bodies[i].Position - flag.position, Vector3.up).magnitude <= CapturePointRound.Radius)
                     firstEntry[i] = (float)elapsed;
+            }
+            if (world.lesson == TeamLesson.Zone && !world.evaluation)
+            {
+                ledger.PenalizeZoneExposure(0, firstOutside * Time.fixedDeltaTime);
+                ledger.PenalizeZoneExposure(1, secondOutside * Time.fixedDeltaTime);
             }
             if (pairMetrics != null && elapsed + 0.00001 >= nextCoverSample)
             {
@@ -406,6 +432,7 @@ namespace Reinforce.LearningIntegration
                 {
                     arena = arenaIndex, episode = episode, seed = world.seed, spawnPair = spawnPair,
                     candidateTeam = candidateTeam, outcome = outcome.ToString(), seconds = elapsed, spawnScale = spawnScale,
+                    zoneStartMode = zoneStartMode.ToString(), zoneExposurePenalty = (float[])ledger.ZoneExposurePenalty.Clone(),
                     zoneStartOffsetSeconds = zoneStartOffsetSeconds, zoneStartRadius = zoneStartRadius,
                     health = health, rewards = (float[])ledger.Rewards.Clone(),
                     combatDamage = (float[])ledger.CombatDamage.Clone(), zoneDamage = (float[])ledger.ZoneDamage.Clone(),

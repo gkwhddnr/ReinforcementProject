@@ -51,6 +51,26 @@ namespace Reinforce.Training.Tests
         }
 
         [Test]
+        public void ZoneExposureAppliesBeforeDamageAndHasItsOwnTeamCap()
+        {
+            var rewards = new TeamRewardLedger(1, Full(), 20, 20);
+            rewards.PenalizeZoneExposure(0, 0);
+            Assert.That(rewards.Rewards[0], Is.Zero);
+            rewards.PenalizeZoneExposure(0, 2f);
+            Assert.That(rewards.Rewards[0], Is.EqualTo(-0.02f).Within(0.00001f));
+            Assert.That(rewards.ZoneDamage[0], Is.Zero);
+
+            rewards.PenalizeZoneExposure(0, 100f);
+            rewards.Damage(1, 3, 0, "combat", 100f);
+            Assert.That(rewards.ZoneExposurePenalty[0], Is.EqualTo(0.15f).Within(0.00001f));
+            Assert.That(rewards.Rewards[0], Is.EqualTo(-0.25f).Within(0.00001f));
+            Assert.That(rewards.Rewards[1], Is.EqualTo(0.1f).Within(0.00001f));
+            rewards.Finish(TeamOutcome.Draw);
+            rewards.PenalizeZoneExposure(1, 10f);
+            Assert.That(rewards.ZoneExposurePenalty[1], Is.Zero);
+        }
+
+        [Test]
         public void ApproachCannotBeFarmedByBacktrackingOrThreeMembers()
         {
             var rewards = new TeamRewardLedger(1, Full(), 20, 0);
@@ -127,21 +147,24 @@ namespace Reinforce.Training.Tests
         }
 
         [Test]
-        public void ZonePressureUsesFourOfSixteenTrainingLayoutsAndAnExplicitEvaluationMode()
+        public void ZoneStartMixesEightStandardFourEdgeAndFourRecoveryLayouts()
         {
+            var recoveryByLayout = new int[16];
             for (int cycle = 0; cycle < 8; cycle += 2)
             {
-                int pressureCount = 0;
+                var counts = new int[3];
                 for (int pair = 0; pair < 16; pair++)
                 {
-                    bool pressure = TeamTactics.UsesZonePressure(pair, cycle, false, false);
-                    Assert.That(TeamTactics.UsesZonePressure(pair, cycle + 1, false, false), Is.EqualTo(pressure));
-                    Assert.That(TeamTactics.UsesZonePressure(pair, cycle, true, false), Is.False);
-                    Assert.That(TeamTactics.UsesZonePressure(pair, cycle, true, true), Is.True);
-                    if (pressure) pressureCount++;
+                    ZoneStartMode mode = TeamTactics.ZoneStart(pair, cycle, false, false);
+                    Assert.That(TeamTactics.ZoneStart(pair, cycle + 1, false, false), Is.EqualTo(mode));
+                    Assert.That(TeamTactics.ZoneStart(pair, cycle, true, false), Is.EqualTo(ZoneStartMode.Standard));
+                    Assert.That(TeamTactics.ZoneStart(pair, cycle, true, true), Is.EqualTo(ZoneStartMode.Edge));
+                    counts[(int)mode]++;
+                    if (mode == ZoneStartMode.Recovery) recoveryByLayout[pair]++;
                 }
-                Assert.That(pressureCount, Is.EqualTo(4));
+                Assert.That(counts, Is.EqualTo(new[] { 8, 4, 4 }));
             }
+            Assert.That(recoveryByLayout, Is.All.EqualTo(1));
         }
 
         [Test]

@@ -124,11 +124,13 @@ Lesson=Tactics로 003 코드에서 Rule 기준팀, 002의 124,852 모델, 003 �
 
 ## 3. 자기장 대응
 
-PC는 **Team_03_Zone_16**을 열고 `Training Run Id=team-v1-zone-002`, `Lesson=Zone`, `Evaluation=꺼짐`, `Seed=42`로 맞춘다. Worker Model은 기존 1대1 Zone 001의 `DuelPPO.onnx`를 사용한다.
+PC는 **Team_03_Zone_16**을 열고 `Training Run Id=team-v1-zone-003`, `Lesson=Zone`, `Evaluation=꺼짐`, `Seed=42`로 맞춘다. Worker Model은 기존 1대1 Zone 001의 `DuelPPO.onnx`를 사용한다.
 
-Zone 001 훈련 846경기 중 자기장 피해가 발생한 경기는 1경기였다. 같은 Zone 평가에서 Tactics 003은 42승, Zone 001은 28승을 기록했다. Zone 002는 **Tactics 003**에서 다시 시작한다. Zone과 SelfPlay에서도 집결·지원 중 살아 있는 적을 직접 탐지하면 전투로 전환한다. 후퇴는 자기장 밖이거나 안쪽 경계 6m 이내일 때 선택할 수 있다. 후퇴를 선택하면 중앙 방향으로 이동하고, 경계에서 6m보다 깊게 들어오면 자율 전투로 돌아갈 수 있다.
+Zone 002는 기본 평가에서 Tactics 003의 52승보다 높은 58승을 기록했다. 경계 압박에서는 두 모델 모두 63승이었고 팀의 경기당 자기장 피해는 2.4 HP에서 3.1 HP로 늘었다. Zone 002 훈련 415경기 중 학습팀이 자기장 피해를 받은 경기는 18경기였다. 피해 틱 전에 링 밖에 머문 시간은 보상에 반영되지 않았다.
 
-첫 경기부터 16개 경기장 중 **12개는 기존 자기장 일정**, **4개는 경계 압박 일정**을 사용하고 배치를 순환한다. 경계 압박 경기에서는 가장 바깥 스폰에서 약 2m 여유가 남는 지점까지 자기장 축소 일정만 미리 진행한다. 경기 타이머와 피해는 스폰 배치 후 시작한다. 경기별 `zoneStartOffsetSeconds`, `zoneStartRadius`, `outsideSeconds`로 실제 노출을 확인한다.
+Zone 003은 **Zone 002 최종 체크포인트**에서 시작한다. 기존 교전 전환과 후퇴 규칙을 유지한다. 첫 경기부터 16개 경기장을 **기본 8개, 경계 안쪽 시작 4개, 경계 밖 시작 4개**로 운영하고 유형을 배치별로 순환한다. 경계 안쪽 시작은 기존 압박과 같다. 경계 밖 시작에서는 학습팀에 더 바깥쪽 스폰 묶음을 배정하고, 가장 바깥에 있는 팀원이 경계에서 3~4m 밖에 있도록 자기장 일정만 미리 진행한다. 두 압박 유형 모두 경기 타이머와 피해는 스폰 배치 후 시작한다.
+
+Zone 003 학습에서는 살아 있는 팀원 1명이 경계 밖에 1초 머무르면 팀 보상 **0.01**을 차감한다. 팀별 차감은 경기당 **0.15**까지며, 기존 승패·전투 피해·자기장 피해 보상과 별도로 누적한다. 로그의 `zoneStartMode`, `zoneStartRadius`, `outsideSeconds`, `zoneExposurePenalty`로 노출과 차감을 확인한다.
 
 ```bash
 cd /workspace/data4/khs/Github/ReinforcementProject
@@ -136,18 +138,18 @@ trainer_dir="Assets/김현석/PresentationArchives/Trainer"
 
 CUDA_VISIBLE_DEVICES=0 .venv/bin/mlagents-learn \
   "Assets/김현석/Training/Data/team-zone.yaml" \
-  --results-dir="$trainer_dir" --run-id=team-v1-zone-002 \
-  --initialize-from=team-v1-tactics-003 \
+  --results-dir="$trainer_dir" --run-id=team-v1-zone-003 \
+  --initialize-from=team-v1-zone-002 \
   --num-envs=1 --base-port=5004 --seed=42 --torch-device=cuda:0 --timeout-wait=300
 ```
 
-초기 예산은 10만 상위 스텝, 저장 주기는 1만 스텝, 초기 학습률은 0.0001이다. 승패·전투 피해·자기장 피해 보상은 Zone 001과 같다.
+초기 예산은 10만 상위 스텝, 저장 주기는 1만 스텝, 초기 학습률은 0.0001이다.
 
-**평가는 새 코드에서 같은 Zone 조건을 맞춘다.** `Team_00_Evaluation`의 `Lesson=Zone`에서 `Zone Pressure Evaluation`을 끄면 기본 일정이고, 켜면 모든 평가 경기에 경계 압박을 적용한다. 비교할 두 평가의 옵션 값과 Seed를 맞춘다. 모델은 Rule 기준팀(양쪽 빈 모델 + Rule), 학습 전 Tactics 003, 학습 후 Zone 002를 사용할 수 있다. 기본 일정의 승패·실제 피해로 교전 성능을 비교하고, 경계 압박 일정의 자기장 밖 시간·피해·사망으로 대응을 비교한다. 평가 검사기는 두 일정을 섞어 비교하지 않는다.
+**Zone 평가 조건은 Zone 002와 같다.** `Team_00_Evaluation`의 `Lesson=Zone`에서 `Zone Pressure Evaluation`을 끄면 기본 일정이고, 켜면 경계 안쪽에서 시작한다. 경계 밖 시작과 체류 감점은 Zone 학습에만 적용한다. 비교에는 옵션 값과 Seed가 같은 Rule 기준팀, Tactics 003, Zone 002 기록을 사용한다. 기본 일정의 승패·실제 피해로 교전 성능을, 경계 압박 일정의 자기장 밖 시간·피해·사망으로 회피 성능을 확인한다.
 
 ## 4. 자가대전
 
-PC: **Team_04_SelfPlay_16**, `Training Run Id=team-v1-selfplay-001`.
+PC는 **Team_04_SelfPlay_16**, `Training Run Id=team-v1-selfplay-001`을 사용한다. 기본 경기에서 자기장 피해가 드물고 교전 성능이 우선이면 기본 평가를 통과한 Zone 002에서 시작한다. Zone 003을 학습한 뒤 같은 평가에서 교전을 유지하고 경계 압박 대응이 개선됐음을 확인했다면 `--initialize-from=team-v1-zone-003`으로 바꾼다.
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 .venv/bin/mlagents-learn \
@@ -161,7 +163,7 @@ CUDA_VISIBLE_DEVICES=0 .venv/bin/mlagents-learn \
 
 ## 저장·재개·중간 모델
 
-체크포인트는 Tactics 003과 Zone 002에서 **10,000 상위 스텝마다**, 다른 단계에서 **25,000 상위 스텝마다** `.onnx`와 `.pt`를 저장한다. 처리한 trajectory 때문에 파일명 스텝은 정확한 배수와 다를 수 있다. 종료 시 최종 모델도 저장한다.
+체크포인트는 Tactics 003과 Zone 003에서 **10,000 상위 스텝마다**, 다른 단계에서 **25,000 상위 스텝마다** `.onnx`와 `.pt`를 저장한다. 처리한 trajectory 때문에 파일명 스텝은 정확한 배수와 다를 수 있다. 종료 시 최종 모델도 저장한다.
 
 ```text
 PresentationArchives/Trainer/<run-id>/

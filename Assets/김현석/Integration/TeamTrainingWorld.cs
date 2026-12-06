@@ -14,11 +14,11 @@ namespace Reinforce.LearningIntegration
     public sealed class TeamRoundRecord
     {
         public int arena, episode, seed, spawnPair, candidateTeam;
-        public string outcome;
+        public string outcome, zoneStartMode;
         public double seconds;
         public float spawnScale, zoneStartRadius;
         public int zoneStartOffsetSeconds;
-        public float[] health, rewards, combatDamage, zoneDamage, approachReward, outsideSeconds;
+        public float[] health, rewards, combatDamage, zoneDamage, approachReward, outsideSeconds, zoneExposurePenalty;
         public float[] firstEntrySeconds;
         public bool[] startedInside, zoneDeaths;
         public float[] survivalSeconds;
@@ -190,6 +190,7 @@ namespace Reinforce.LearningIntegration
                 rewardVersion = lesson switch
                 {
                     TeamLesson.Tactics => "team-tactics-v3: terminal1 damage0.3 approach0.03-precontact rally-support-yield spawn78-100-mix",
+                    TeamLesson.Zone when !evaluation => "team-zone-v3: terminal1 damage0.3 rally-support-yield retreat-edge6 exposure0.01-cap0.15",
                     TeamLesson.Zone or TeamLesson.SelfPlay => "team-zone-v2: terminal1 damage0.3 rally-support-yield retreat-edge6",
                     _ => "team-v1: terminal1 damage0.3 approach0.1-only-Tactics"
                 },

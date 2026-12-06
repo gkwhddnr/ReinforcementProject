@@ -6,6 +6,7 @@ namespace Reinforce.Training
     public enum TeamLesson { Combat = 1, Tactics = 2, Zone = 3, SelfPlay = 4 }
     public enum TeamCommand { Autonomous, Rally, SupportFirst, SupportSecond, Retreat }
     public enum TeamOutcome { Running, FirstWins, SecondWins, Draw }
+    public enum ZoneStartMode { Standard, Edge, Recovery }
 
     public static class TeamTactics
     {
@@ -15,17 +16,26 @@ namespace Reinforce.Training
         public const float DecisionSeconds = 0.5f, MatchSeconds = 300f, SupportMeters = 5f;
         public const float ArenaSpacing = 512f;
         public const int TacticsRevision = 3;
-        public const int ZoneRevision = 2;
+        public const int ZoneRevision = 3;
         public const float TacticsApproachLimit = 0.03f;
         public const float ZoneRetreatMargin = 6f;
+        public const float ZoneExposurePerSecond = 0.01f, ZoneExposureLimit = 0.15f;
 
         public static float TacticsSpawnScale(int spawnPair, int cycle, bool evaluation)
         {
             return !evaluation && RotatingQuarter(spawnPair, cycle) ? 0.78f : 1f;
         }
 
-        public static bool UsesZonePressure(int spawnPair, int cycle, bool evaluation, bool pressureEvaluation) =>
-            evaluation ? pressureEvaluation : RotatingQuarter(spawnPair, cycle);
+        public static ZoneStartMode ZoneStart(int spawnPair, int cycle, bool evaluation, bool pressureEvaluation)
+        {
+            if (evaluation) return pressureEvaluation ? ZoneStartMode.Edge : ZoneStartMode.Standard;
+            return ((spawnPair + cycle / 2) % 4) switch
+            {
+                0 => ZoneStartMode.Edge,
+                1 => ZoneStartMode.Recovery,
+                _ => ZoneStartMode.Standard
+            };
+        }
 
         // Keep the same variant across both side assignments before rotating the selected layouts.
         private static bool RotatingQuarter(int spawnPair, int cycle) => (spawnPair + cycle / 2) % 4 == 0;
@@ -90,6 +100,7 @@ namespace Reinforce.Training
         public readonly float[] Rewards = new float[2];
         public readonly float[] CombatDamage = new float[2], ZoneDamage = new float[2];
         public readonly float[] ApproachReward = new float[2];
+        public readonly float[] ZoneExposurePenalty = new float[2];
         public bool Finished { get; private set; }
         public int Episode { get; }
 
@@ -133,6 +144,17 @@ namespace Reinforce.Training
         }
 
         public void ObserveContact(int team) => contact[team] = true;
+
+        public void PenalizeZoneExposure(int team, float participantSeconds)
+        {
+            if (team < 0 || team > 1 || !float.IsFinite(participantSeconds) || participantSeconds < 0f)
+                throw new ArgumentOutOfRangeException(nameof(participantSeconds));
+            if (Finished || participantSeconds == 0f) return;
+            float penalty = Math.Min(TeamTactics.ZoneExposureLimit - ZoneExposurePenalty[team],
+                TeamTactics.ZoneExposurePerSecond * participantSeconds);
+            ZoneExposurePenalty[team] += penalty;
+            Rewards[team] -= penalty;
+        }
 
         public void Approach(int team, float gap)
         {
