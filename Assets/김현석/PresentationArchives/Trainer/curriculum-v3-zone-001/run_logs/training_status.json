@@ -1,0 +1,213 @@
+{
+    "curriculum_stage": {
+        "lesson_num": 0
+    },
+    "DuelPPO": {
+        "checkpoints": [
+            {
+                "steps": 4674,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-4674.onnx",
+                "reward": null,
+                "creation_time": 1796444687.4353943,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-4674.pt"
+                ]
+            },
+            {
+                "steps": 9649,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-9649.onnx",
+                "reward": null,
+                "creation_time": 1796444845.7897642,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-9649.pt"
+                ]
+            },
+            {
+                "steps": 14808,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-14808.onnx",
+                "reward": -1.0,
+                "creation_time": 1796445005.800559,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-14808.pt"
+                ]
+            },
+            {
+                "steps": 19614,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-19614.onnx",
+                "reward": 1.7571314051747322,
+                "creation_time": 1796445154.5250945,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-19614.pt"
+                ]
+            },
+            {
+                "steps": 24720,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-24720.onnx",
+                "reward": -0.1548966777821382,
+                "creation_time": 1796445311.9003563,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-24720.pt"
+                ]
+            },
+            {
+                "steps": 29816,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-29816.onnx",
+                "reward": null,
+                "creation_time": 1796445470.5899262,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-29816.pt"
+                ]
+            },
+            {
+                "steps": 34518,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-34518.onnx",
+                "reward": null,
+                "creation_time": 1796445614.9146457,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-34518.pt"
+                ]
+            },
+            {
+                "steps": 39925,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-39925.onnx",
+                "reward": 0.35381176695227623,
+                "creation_time": 1796445741.0554311,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-39925.pt"
+                ]
+            },
+            {
+                "steps": 44869,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-44869.onnx",
+                "reward": null,
+                "creation_time": 1796445844.539872,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-44869.pt"
+                ]
+            },
+            {
+                "steps": 49897,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-49897.onnx",
+                "reward": -0.9768752306699753,
+                "creation_time": 1796445934.3802867,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-49897.pt"
+                ]
+            },
+            {
+                "steps": 54682,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-54682.onnx",
+                "reward": 1.6437678281217813,
+                "creation_time": 1796446010.2551131,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-54682.pt"
+                ]
+            },
+            {
+                "steps": 59547,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-59547.onnx",
+                "reward": 0.4528932236135006,
+                "creation_time": 1796446103.2943966,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-59547.pt"
+                ]
+            },
+            {
+                "steps": 64845,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-64845.onnx",
+                "reward": null,
+                "creation_time": 1796446204.777981,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-64845.pt"
+                ]
+            },
+            {
+                "steps": 69583,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-69583.onnx",
+                "reward": null,
+                "creation_time": 1796446276.4588544,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-69583.pt"
+                ]
+            },
+            {
+                "steps": 74569,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-74569.onnx",
+                "reward": -0.843999907374382,
+                "creation_time": 1796446353.1436286,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-74569.pt"
+                ]
+            },
+            {
+                "steps": 79858,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-79858.onnx",
+                "reward": 0.178495517000556,
+                "creation_time": 1796446432.7953494,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-79858.pt"
+                ]
+            },
+            {
+                "steps": 84749,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-84749.onnx",
+                "reward": 0.49942614510655403,
+                "creation_time": 1796446505.1818604,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-84749.pt"
+                ]
+            },
+            {
+                "steps": 89566,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-89566.onnx",
+                "reward": -0.16477258503437042,
+                "creation_time": 1796446579.614304,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-89566.pt"
+                ]
+            },
+            {
+                "steps": 94967,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-94967.onnx",
+                "reward": 1.1539998799562454,
+                "creation_time": 1796446662.7583055,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-94967.pt"
+                ]
+            },
+            {
+                "steps": 99868,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-99868.onnx",
+                "reward": null,
+                "creation_time": 1796446737.9057913,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-99868.pt"
+                ]
+            },
+            {
+                "steps": 100380,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-100380.onnx",
+                "reward": null,
+                "creation_time": 1796446737.9811537,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-100380.pt"
+                ]
+            }
+        ],
+        "elo": 1203.7758191705364,
+        "final_checkpoint": {
+            "steps": 100380,
+            "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO.onnx",
+            "reward": null,
+            "creation_time": 1796446737.9811537,
+            "auxillary_file_paths": [
+                "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-zone-001/DuelPPO/DuelPPO-100380.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.2.0.dev0",
+        "torch_version": "2.8.0+cu128"
+    }
+}

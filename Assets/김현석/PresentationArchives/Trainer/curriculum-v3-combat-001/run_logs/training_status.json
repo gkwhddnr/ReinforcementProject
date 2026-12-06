@@ -1,0 +1,213 @@
+{
+    "curriculum_stage": {
+        "lesson_num": 0
+    },
+    "DuelPPO": {
+        "checkpoints": [
+            {
+                "steps": 4538,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-4538.onnx",
+                "reward": 0.35999999940395355,
+                "creation_time": 1796387776.6036413,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-4538.pt"
+                ]
+            },
+            {
+                "steps": 9590,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-9590.onnx",
+                "reward": -0.2800000235438347,
+                "creation_time": 1796387951.6185822,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-9590.pt"
+                ]
+            },
+            {
+                "steps": 14861,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-14861.onnx",
+                "reward": null,
+                "creation_time": 1796388134.6851516,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-14861.pt"
+                ]
+            },
+            {
+                "steps": 19928,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-19928.onnx",
+                "reward": 0.25999999046325684,
+                "creation_time": 1796388309.740484,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-19928.pt"
+                ]
+            },
+            {
+                "steps": 24978,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-24978.onnx",
+                "reward": null,
+                "creation_time": 1796388483.4370048,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-24978.pt"
+                ]
+            },
+            {
+                "steps": 29502,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-29502.onnx",
+                "reward": null,
+                "creation_time": 1796388638.4977946,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-29502.pt"
+                ]
+            },
+            {
+                "steps": 34667,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-34667.onnx",
+                "reward": 0.23999999091029167,
+                "creation_time": 1796388815.7706182,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-34667.pt"
+                ]
+            },
+            {
+                "steps": 39717,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-39717.onnx",
+                "reward": null,
+                "creation_time": 1796388989.943806,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-39717.pt"
+                ]
+            },
+            {
+                "steps": 44971,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-44971.onnx",
+                "reward": 1.459999993443489,
+                "creation_time": 1796389158.0258222,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-44971.pt"
+                ]
+            },
+            {
+                "steps": 49859,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-49859.onnx",
+                "reward": null,
+                "creation_time": 1796389337.917344,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-49859.pt"
+                ]
+            },
+            {
+                "steps": 54909,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-54909.onnx",
+                "reward": null,
+                "creation_time": 1796389509.8453338,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-54909.pt"
+                ]
+            },
+            {
+                "steps": 59943,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-59943.onnx",
+                "reward": 0.5600000222524008,
+                "creation_time": 1796389682.0173557,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-59943.pt"
+                ]
+            },
+            {
+                "steps": 64515,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-64515.onnx",
+                "reward": null,
+                "creation_time": 1796389838.4144428,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-64515.pt"
+                ]
+            },
+            {
+                "steps": 69820,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-69820.onnx",
+                "reward": 0.7500000298023224,
+                "creation_time": 1796390019.2385688,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-69820.pt"
+                ]
+            },
+            {
+                "steps": 74756,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-74756.onnx",
+                "reward": null,
+                "creation_time": 1796390186.9185355,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-74756.pt"
+                ]
+            },
+            {
+                "steps": 79587,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-79587.onnx",
+                "reward": 0.33142857040677753,
+                "creation_time": 1796390352.168249,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-79587.pt"
+                ]
+            },
+            {
+                "steps": 84637,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-84637.onnx",
+                "reward": null,
+                "creation_time": 1796390521.8157368,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-84637.pt"
+                ]
+            },
+            {
+                "steps": 89752,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-89752.onnx",
+                "reward": 0.5466666867335638,
+                "creation_time": 1796390697.558226,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-89752.pt"
+                ]
+            },
+            {
+                "steps": 94786,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-94786.onnx",
+                "reward": 0.36000001430511475,
+                "creation_time": 1796390866.6469595,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-94786.pt"
+                ]
+            },
+            {
+                "steps": 99594,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-99594.onnx",
+                "reward": null,
+                "creation_time": 1796391027.8512776,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-99594.pt"
+                ]
+            },
+            {
+                "steps": 100106,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-100106.onnx",
+                "reward": null,
+                "creation_time": 1796391027.973647,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-100106.pt"
+                ]
+            }
+        ],
+        "elo": 1199.4888957184617,
+        "final_checkpoint": {
+            "steps": 100106,
+            "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO.onnx",
+            "reward": null,
+            "creation_time": 1796391027.973647,
+            "auxillary_file_paths": [
+                "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/curriculum-v3-combat-001/DuelPPO/DuelPPO-100106.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.2.0.dev0",
+        "torch_version": "2.8.0+cu128"
+    }
+}

@@ -44,6 +44,8 @@ namespace Reinforce.Integration
         private int tickCount = 0;
         private double elapsedSimTime = 0d;
         private string lastShotLog = "No shots yet";
+        public bool LearningControlled { get; private set; }
+        public int CurrentEpisodeId => episodeId;
         private Vector3 initialSpawnPos;
         private Quaternion initialSpawnRot;
 
@@ -96,6 +98,7 @@ namespace Reinforce.Integration
 
         private void Start()
         {
+            if (LearningControlled) return;
             InitializeRig();
             if (stationaryAimOnly)
                 weapon.ResetEpisode(episodeId, rngSeed);
@@ -265,13 +268,13 @@ namespace Reinforce.Integration
             }
 
             // T 키 입력 시 동적 명중률 시스템 실시간 토글
-            if (Input.GetKeyDown(KeyCode.T) && shootingSettings != null)
+            if (!LearningControlled && Input.GetKeyDown(KeyCode.T) && shootingSettings != null)
             {
                 shootingSettings.useDynamicAccuracy = !shootingSettings.useDynamicAccuracy;
             }
 
             // R 키 입력 시 통합 리셋 수행
-            if (!stationaryAimOnly && enableDemoReset && Input.GetKeyDown(KeyCode.R))
+            if (!LearningControlled && !stationaryAimOnly && enableDemoReset && Input.GetKeyDown(KeyCode.R))
             {
                 ResetCombatEpisode(episodeId + 1, rngSeed + 1);
             }
@@ -279,6 +282,7 @@ namespace Reinforce.Integration
 
         private void FixedUpdate()
         {
+            if (LearningControlled) return;
             if (!shotActor.Alive || movementController.IsDead) return;
 
             // 1. 발사 입력 주입 (키보드 또는 ML-Agents 브릿지의 IsFire 전달)
@@ -305,6 +309,28 @@ namespace Reinforce.Integration
 
             tickCount++;
             elapsedSimTime += Time.fixedDeltaTime;
+        }
+
+        public void SetLearningControl(bool controlled)
+        {
+            LearningControlled = controlled;
+            movementController.SetLearningControl(controlled);
+        }
+
+        public void StepLearningCombat(int matchId, int tick, double time)
+        {
+            if (!LearningControlled || matchId != episodeId)
+                throw new System.InvalidOperationException("Learning combat must use the prepared episode.");
+            tickCount = tick;
+            elapsedSimTime = time;
+            if (!shotActor.Alive)
+            {
+                weapon.EndEpisode();
+                return;
+            }
+            weapon.SetCommand(matchId, movementController.CurrentInput.IsFire);
+            weapon.Tick(matchId, tick, time, vision.Sample(matchId, tick, shootingSettings.mask));
+            tickCount = tick + 1;
         }
 
         private void OnShotResolved(ShotResult shot)

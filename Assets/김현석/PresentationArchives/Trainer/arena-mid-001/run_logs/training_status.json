@@ -1,0 +1,111 @@
+{
+    "DuelPPO": {
+        "checkpoints": [
+            {
+                "steps": 59953,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-59953.onnx",
+                "reward": null,
+                "creation_time": 1796214409.0271938,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-59953.pt"
+                ]
+            },
+            {
+                "steps": 64490,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-64490.onnx",
+                "reward": null,
+                "creation_time": 1796214471.1132748,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-64490.pt"
+                ]
+            },
+            {
+                "steps": 69980,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-69980.onnx",
+                "reward": null,
+                "creation_time": 1796214546.9352448,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-69980.pt"
+                ]
+            },
+            {
+                "steps": 74958,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-74958.onnx",
+                "reward": null,
+                "creation_time": 1796214615.8604136,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-74958.pt"
+                ]
+            },
+            {
+                "steps": 79495,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-79495.onnx",
+                "reward": null,
+                "creation_time": 1796214677.5762222,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-79495.pt"
+                ]
+            },
+            {
+                "steps": 84985,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-84985.onnx",
+                "reward": null,
+                "creation_time": 1796214754.682323,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-84985.pt"
+                ]
+            },
+            {
+                "steps": 89963,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-89963.onnx",
+                "reward": null,
+                "creation_time": 1796214823.1121426,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-89963.pt"
+                ]
+            },
+            {
+                "steps": 94500,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-94500.onnx",
+                "reward": null,
+                "creation_time": 1796214883.927961,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-94500.pt"
+                ]
+            },
+            {
+                "steps": 99990,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-99990.onnx",
+                "reward": null,
+                "creation_time": 1796214960.88914,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-99990.pt"
+                ]
+            },
+            {
+                "steps": 100502,
+                "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-100502.onnx",
+                "reward": null,
+                "creation_time": 1796214960.9725528,
+                "auxillary_file_paths": [
+                    "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-100502.pt"
+                ]
+            }
+        ],
+        "elo": 1200.0,
+        "final_checkpoint": {
+            "steps": 100502,
+            "file_path": "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO.onnx",
+            "reward": null,
+            "creation_time": 1796214960.9725528,
+            "auxillary_file_paths": [
+                "Assets/\uae40\ud604\uc11d/PresentationArchives/Trainer/arena-mid-001/DuelPPO/DuelPPO-100502.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.2.0.dev0",
+        "torch_version": "2.8.0+cu128"
+    }
+}

@@ -1,0 +1,1 @@
+A | 10/10 | Shot + damage 10 | No shot 0 | W 3 L 4 D 3 | PASS

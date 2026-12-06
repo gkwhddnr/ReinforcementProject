@@ -1,0 +1,42 @@
+behaviors:
+  DuelPPO:
+    trainer_type: arena_ppo
+    hyperparameters:
+      batch_size: 128
+      buffer_size: 2048
+      learning_rate: 0.0001
+      learning_rate_schedule: linear
+      beta_schedule: linear
+      epsilon_schedule: linear
+      shared_critic: true
+    network_settings:
+      normalize: false
+      hidden_units: 128
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.9995
+        strength: 1.0
+    # Search v2: initialize a new run from Capture Map, not failed Search 001.
+    max_steps: 200000
+    time_horizon: 512
+    summary_freq: 1000
+    checkpoint_interval: 5000
+    keep_checkpoints: 42
+    self_play:
+      window: 10
+      play_against_latest_model_ratio: 0.5
+      save_steps: 20000
+      swap_steps: 20000
+      team_change: 50000
+env_settings:
+  seed: 42
+  env_args:
+    - --arena-python
+    - --arena-stage=Curriculum:Search
+    - --arena-seed=42
+engine_settings:
+  time_scale: 20
+  target_frame_rate: -1
+environment_parameters:
+  curriculum_stage: 4
