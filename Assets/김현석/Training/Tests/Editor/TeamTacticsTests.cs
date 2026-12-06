@@ -56,8 +56,41 @@ namespace Reinforce.Training.Tests
             var rewards = new TeamRewardLedger(1, Full(), 20, 0);
             rewards.Approach(0, 10); rewards.Approach(0, 20); rewards.Approach(0, 10);
             rewards.Approach(0, 0); rewards.Approach(0, 0); rewards.Approach(1, 0);
-            Assert.That(rewards.Rewards[0], Is.EqualTo(0.1f).Within(0.00001));
+            Assert.That(rewards.Rewards[0], Is.EqualTo(0.03f).Within(0.00001));
             Assert.That(rewards.Rewards[1], Is.Zero);
+        }
+
+        [Test]
+        public void RallyProgressStopsAfterAContactEvenIfTheEnemyIsLost()
+        {
+            var rewards = new TeamRewardLedger(1, Full(), 20, 20);
+            rewards.Approach(0, 10);
+            rewards.ObserveContact(0);
+            rewards.Approach(0, 0);
+            rewards.Approach(1, 10);
+            Assert.That(rewards.ApproachReward[0], Is.EqualTo(0.015f).Within(0.00001));
+            Assert.That(rewards.ApproachReward[1], Is.EqualTo(0.015f).Within(0.00001));
+        }
+
+        [Test]
+        public void CombatDamageStopsRallyProgressForBothTeams()
+        {
+            var rewards = new TeamRewardLedger(1, Full(), 20, 20);
+            rewards.Damage(1, 0, 3, "first combat damage", 20);
+            rewards.Approach(0, 0);
+            rewards.Approach(1, 0);
+            Assert.That(rewards.ApproachReward, Is.EqualTo(new[] { 0f, 0f }));
+        }
+
+        [TestCase(0, false, 0.55f)]
+        [TestCase(7, false, 0.55f)]
+        [TestCase(8, false, 0.78f)]
+        [TestCase(15, false, 0.78f)]
+        [TestCase(16, false, 1f)]
+        [TestCase(0, true, 1f)]
+        public void TacticsSpawnDistanceGrowsWithoutChangingEvaluation(int rounds, bool evaluation, float scale)
+        {
+            Assert.That(TeamTactics.TacticsSpawnScale(rounds, evaluation), Is.EqualTo(scale));
         }
 
         [Test]

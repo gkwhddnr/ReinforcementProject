@@ -14,6 +14,14 @@ namespace Reinforce.Training
         public const int Members = 3, Participants = 6, Observations = 65, Commands = 5;
         public const float DecisionSeconds = 0.5f, MatchSeconds = 300f, SupportMeters = 5f;
         public const float ArenaSpacing = 512f;
+        public const int TacticsRevision = 2;
+        public const float TacticsApproachLimit = 0.03f;
+
+        public static float TacticsSpawnScale(int completedRounds, bool evaluation)
+        {
+            if (evaluation || completedRounds >= 16) return 1f;
+            return completedRounds < 8 ? 0.55f : 0.78f;
+        }
 
         public static int Ally(int member, int slot)
         {
@@ -59,6 +67,7 @@ namespace Reinforce.Training
         private readonly float[] initialGap = new float[2], bestGap = new float[2];
         private readonly float[] maximum = new float[6];
         private readonly float[] dealt = new float[2], received = new float[2];
+        private readonly bool[] contact = new bool[2];
         public readonly float[] Rewards = new float[2];
         public readonly float[] CombatDamage = new float[2], ZoneDamage = new float[2];
         public readonly float[] ApproachReward = new float[2];
@@ -95,6 +104,7 @@ namespace Reinforce.Training
             else
             {
                 int sourceTeam = shooter / 3;
+                contact[sourceTeam] = contact[targetTeam] = true;
                 float gain = Math.Min(0.3f - dealt[sourceTeam], 0.3f * applied / targetMaximum);
                 dealt[sourceTeam] += gain;
                 CombatDamage[sourceTeam] += applied;
@@ -103,11 +113,13 @@ namespace Reinforce.Training
             return true;
         }
 
+        public void ObserveContact(int team) => contact[team] = true;
+
         public void Approach(int team, float gap)
         {
             if (team < 0 || team > 1 || !float.IsFinite(gap) || gap < 0) throw new ArgumentOutOfRangeException(nameof(gap));
-            if (Finished || gap >= bestGap[team] || initialGap[team] <= 0) return;
-            float reward = 0.1f * (bestGap[team] - gap) / initialGap[team];
+            if (Finished || contact[team] || gap >= bestGap[team] || initialGap[team] <= 0) return;
+            float reward = TeamTactics.TacticsApproachLimit * (bestGap[team] - gap) / initialGap[team];
             bestGap[team] = gap;
             ApproachReward[team] += reward;
             Rewards[team] += reward;

@@ -126,7 +126,7 @@ namespace Reinforce.LearningIntegration.Editor
             var root = new GameObject("Team Training World");
             var world = root.AddComponent<TeamTrainingWorld>();
             world.lesson = lesson; world.evaluation = evaluation;
-            world.trainingRunId = $"team-v1-{Key(lesson)}-001";
+            world.trainingRunId = lesson == TeamLesson.Tactics ? "team-v1-tactics-002" : $"team-v1-{Key(lesson)}-001";
             world.workerSettings = AssetDatabase.LoadAssetAtPath<LearningSettings>(OutdoorArenaLearningEditor.SettingsPath);
             world.workerModel = AssetDatabase.LoadAssetAtPath<ModelAsset>(Worker);
             world.workerIdentity = Worker;
@@ -188,10 +188,23 @@ namespace Reinforce.LearningIntegration.Editor
                         Mathf.Abs(arena.zone.ZoneCenter.z - arena.flag.position.z) > 0.01f)
                         throw new InvalidOperationException("Zone offset does not match arena.");
                     arena.ValidateSpawnLayout(i % (lesson == TeamLesson.Combat ? 6 : 16), false, i, lesson); layouts++;
+                    if (lesson == TeamLesson.Tactics)
+                    {
+                        arena.ValidateSpawnLayout(i, false, i, lesson, completedRounds: 0);
+                        arena.ValidateSpawnLayout((i + 8) % 16, false, i + 8, lesson, completedRounds: 8);
+                        layouts += 2;
+                    }
                     for (int j = 0; j < i; j++) if (Vector3.Distance(arena.transform.position, world.arenas[j].transform.position) < TeamTactics.ArenaSpacing - 1)
                         throw new InvalidOperationException("Arena grid overlaps.");
                 }
                 for (int i = 0; i < 64; i++) { world.arenas[0].ValidateSpawnLayout(i % (lesson == TeamLesson.Combat ? 6 : 16), false, i, lesson); layouts++; }
+                if (lesson == TeamLesson.Tactics)
+                    for (int i = 0; i < 64; i++)
+                    {
+                        world.arenas[0].ValidateSpawnLayout(i % 16, false, i, lesson, completedRounds: 0);
+                        world.arenas[0].ValidateSpawnLayout(i % 16, false, i, lesson, completedRounds: 8);
+                        layouts += 2;
+                    }
                 for (int i = 0; i < 50; i++) { world.arenas[0].ValidateSpawnLayout(i % (lesson == TeamLesson.Combat ? 6 : 10), true, i, lesson); layouts++; }
             }
             var evaluation = EditorSceneManager.OpenScene(EvaluationScene);

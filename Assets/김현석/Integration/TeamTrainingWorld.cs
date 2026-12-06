@@ -16,6 +16,7 @@ namespace Reinforce.LearningIntegration
         public int arena, episode, seed, spawnPair, candidateTeam;
         public string outcome;
         public double seconds;
+        public float spawnScale;
         public float[] health, rewards, combatDamage, zoneDamage, approachReward, outsideSeconds;
         public float[] firstEntrySeconds;
         public bool[] startedInside, zoneDeaths;
@@ -122,6 +123,9 @@ namespace Reinforce.LearningIntegration
                     float trainerStage = Academy.Instance.EnvironmentParameters.GetWithDefault("team_stage", -1);
                     if (Math.Abs(trainerStage - (int)lesson) > 0.01f)
                         throw new InvalidOperationException($"Trainer stage {trainerStage} does not match scene stage {(int)lesson}.");
+                    if (lesson == TeamLesson.Tactics &&
+                        Academy.Instance.EnvironmentParameters.GetWithDefault("team_tactics_revision", 1) != TeamTactics.TacticsRevision)
+                        throw new InvalidOperationException("Use the updated Tactics configuration with team_tactics_revision: 2.");
                 }
                 if (resetRequested)
                 {
@@ -175,7 +179,9 @@ namespace Reinforce.LearningIntegration
                 matchSeconds = TeamTactics.MatchSeconds, evaluationRounds = evaluationRounds,
                 map = arenas[0].environment.MapId, mapVersion = arenas[0].environment.MapVersion,
                 navigation = "NavMesh path + existing CharacterController; frozen PPO after arrival or Autonomous",
-                rewardVersion = "team-v1: terminal1 damage0.3 approach0.1-only-Tactics",
+                rewardVersion = lesson == TeamLesson.Tactics
+                    ? "team-tactics-v2: terminal1 damage0.3 approach0.03-precontact rally-yields spawn55-78-100"
+                    : "team-v1: terminal1 damage0.3 approach0.1-only-Tactics",
                 zoneConfiguration = JsonUtility.ToJson(arenas[0].zone)
             }, true));
             roundWriter = new StreamWriter(Path.Combine(records, "rounds.jsonl"), false);

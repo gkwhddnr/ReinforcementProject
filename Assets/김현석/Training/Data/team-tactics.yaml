@@ -31,3 +31,4 @@ engine_settings:
   target_frame_rate: -1
 environment_parameters:
   team_stage: 2
+  team_tactics_revision: 2

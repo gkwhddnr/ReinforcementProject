@@ -48,6 +48,7 @@ namespace Reinforce.LearningIntegration
         private Bounds bounds;
         private NavMeshQueryFilter filter;
         private int episode, tick, arenaIndex, spawnPair, candidateTeam;
+        private float spawnScale;
         private double elapsed;
         private bool initialized, running, disposed;
         public double Elapsed => elapsed;
@@ -181,7 +182,8 @@ namespace Reinforce.LearningIntegration
             int schedule = world.evaluation ? CompletedRounds / 2 : CompletedRounds + arenaIndex;
             spawnPair = schedule % pairCount;
             bool flip = !world.evaluation && (schedule / pairCount) % 2 == 1;
-            Vector3[] positions = ResolveSpawns(spawns, spawnPair, flip, schedule);
+            spawnScale = world.lesson == TeamLesson.Tactics ? TeamTactics.TacticsSpawnScale(CompletedRounds, world.evaluation) : 1f;
+            Vector3[] positions = ResolveSpawns(spawns, spawnPair, flip, schedule, spawnScale);
             for (int i = 0; i < 6; i++)
             {
                 var body = bodies[i];
@@ -215,12 +217,13 @@ namespace Reinforce.LearningIntegration
             Physics.SyncTransforms(); running = true;
         }
 
-        private Vector3[] ResolveSpawns(Vector3[] source, int pair, bool flip, int schedule)
+        private Vector3[] ResolveSpawns(Vector3[] source, int pair, bool flip, int schedule, float distanceScale)
         {
             var result = new Vector3[6];
             for (int team = 0; team < 2; team++)
             {
                 Vector3 anchor = transform.TransformPoint(source[pair * 2 + (flip ? 1 - team : team)]);
+                if (distanceScale < 1f) anchor = Vector3.Lerp(flag.position, anchor, distanceScale);
                 for (int member = 0; member < 3; member++)
                 {
                     bool found = false;
@@ -229,6 +232,7 @@ namespace Reinforce.LearningIntegration
                         float angle = (member * 120 + attempt * 137 + schedule * 47) * Mathf.Deg2Rad;
                         float radius = 1.5f + attempt / 12 * 1.5f;
                         Vector3 desired = anchor + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius;
+                        if (distanceScale < 1f) desired.y = GroundHeight(desired);
                         if (!NavMesh.SamplePosition(desired, out var hit, 2f, filter) || !Inside(hit.position)) continue;
                         Vector3 point = hit.position;
                         bool overlaps = false;
@@ -247,12 +251,22 @@ namespace Reinforce.LearningIntegration
         }
 
         // Geometry validation in Edit Mode creates no Agents and executes no policy/inference.
-        public Vector3[] ValidateSpawnLayout(int pair, bool heldout, int schedule, TeamLesson lesson = TeamLesson.Tactics)
+        public Vector3[] ValidateSpawnLayout(int pair, bool heldout, int schedule, TeamLesson lesson, int completedRounds = 16)
         {
             bounds = environment.TerrainCollider.bounds;
             filter = new NavMeshQueryFilter { agentTypeID = surface.agentTypeID, areaMask = NavMesh.AllAreas };
             var source = lesson == TeamLesson.Combat ? (heldout ? combatEvaluationSpawns : combatSpawns) : (heldout ? evaluationSpawns : trainingSpawns);
-            return ResolveSpawns(source, pair, !heldout && (schedule / (source.Length / 2)) % 2 == 1, schedule);
+            float scale = lesson == TeamLesson.Tactics ? TeamTactics.TacticsSpawnScale(completedRounds, heldout) : 1f;
+            return ResolveSpawns(source, pair, !heldout && (schedule / (source.Length / 2)) % 2 == 1, schedule, scale);
+        }
+
+        private float GroundHeight(Vector3 position)
+        {
+            var terrain = environment.TerrainCollider;
+            Vector3 local = position - terrain.transform.position;
+            Vector3 size = terrain.terrainData.size;
+            return terrain.transform.position.y + terrain.terrainData.GetInterpolatedHeight(
+                Mathf.Clamp01(local.x / size.x), Mathf.Clamp01(local.z / size.z));
         }
 
         private bool Inside(Vector3 point) => point.x >= bounds.min.x && point.x <= bounds.max.x && point.z >= bounds.min.z && point.z <= bounds.max.z;
@@ -289,10 +303,7 @@ namespace Reinforce.LearningIntegration
                     // Nearest point safely inside the current circle, never the position of an unseen opponent.
                     Vector3 radial = Vector3.ProjectOnPlane(bodies[i].Position - zone.ZoneCenter, Vector3.up);
                     goal = zone.ZoneCenter + radial.normalized * Mathf.Min(radial.magnitude, Mathf.Max(0f, zone.CurrentRadius - 5f));
-                    var terrain = environment.TerrainCollider;
-                    Vector3 local = goal - terrain.transform.position;
-                    goal.y = terrain.transform.position.y + terrain.terrainData.GetInterpolatedHeight(
-                        Mathf.Clamp01(local.x / terrain.terrainData.size.x), Mathf.Clamp01(local.z / terrain.terrainData.size.z));
+                    goal.y = GroundHeight(goal);
                     arrival = 2f;
                 }
                 DecisionAction action = executors[i].Execute(command, workers[i].Action, goal, arrival, elapsed);
@@ -330,7 +341,11 @@ namespace Reinforce.LearningIntegration
                 nextCoverSample = elapsed + settings.coverSampleSeconds;
             }
             if (world.lesson == TeamLesson.Tactics)
+            {
+                for (int i = 0; i < 6; i++)
+                    if (bodies[i].Actor.Alive && HasLiveTarget(i)) ledger.ObserveContact(i / 3);
                 for (int team = 0; team < 2; team++) ledger.Approach(team, Gap(team));
+            }
             var outcome = TeamTactics.Outcome(health, maximumHealth, elapsed);
             bool newDeath = false;
             for (int i = 0; i < 6; i++) newDeath |= !disabled[i] && !bodies[i].Actor.Alive;
@@ -351,7 +366,7 @@ namespace Reinforce.LearningIntegration
                 world.Record(new TeamRoundRecord
                 {
                     arena = arenaIndex, episode = episode, seed = world.seed, spawnPair = spawnPair,
-                    candidateTeam = candidateTeam, outcome = outcome.ToString(), seconds = elapsed,
+                    candidateTeam = candidateTeam, outcome = outcome.ToString(), seconds = elapsed, spawnScale = spawnScale,
                     health = health, rewards = (float[])ledger.Rewards.Clone(),
                     combatDamage = (float[])ledger.CombatDamage.Clone(), zoneDamage = (float[])ledger.ZoneDamage.Clone(),
                     approachReward = (float[])ledger.ApproachReward.Clone(), outsideSeconds = (float[])outside.Clone(),
@@ -427,9 +442,12 @@ namespace Reinforce.LearningIntegration
         {
             if (command < TeamCommand.Autonomous || command > TeamCommand.Retreat) return false;
             if (command == TeamCommand.Retreat) return zone.ZoneEnabled;
+            if (world.lesson == TeamLesson.Tactics && command == TeamCommand.Rally) return !HasLiveTarget(slot);
             if (command != TeamCommand.SupportFirst && command != TeamCommand.SupportSecond) return true;
             return bodies[slot / 3 * 3 + TeamTactics.Ally(slot % 3, command == TeamCommand.SupportFirst ? 0 : 1)].Actor.Alive;
         }
+
+        private bool HasLiveTarget(int slot) => bodies[slot].Weapon.Target is ShotActor target && target && target.Alive;
 
         public TeamCommand RuleCommand(int slot)
         {
