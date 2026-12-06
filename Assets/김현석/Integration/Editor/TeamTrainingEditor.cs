@@ -126,7 +126,12 @@ namespace Reinforce.LearningIntegration.Editor
             var root = new GameObject("Team Training World");
             var world = root.AddComponent<TeamTrainingWorld>();
             world.lesson = lesson; world.evaluation = evaluation;
-            world.trainingRunId = lesson == TeamLesson.Tactics ? "team-v1-tactics-003" : $"team-v1-{Key(lesson)}-001";
+            world.trainingRunId = lesson switch
+            {
+                TeamLesson.Tactics => "team-v1-tactics-003",
+                TeamLesson.Zone => "team-v1-zone-002",
+                _ => $"team-v1-{Key(lesson)}-001"
+            };
             world.workerSettings = AssetDatabase.LoadAssetAtPath<LearningSettings>(OutdoorArenaLearningEditor.SettingsPath);
             world.workerModel = AssetDatabase.LoadAssetAtPath<ModelAsset>(Worker);
             world.workerIdentity = Worker;

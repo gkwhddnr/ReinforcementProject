@@ -50,6 +50,8 @@ namespace Reinforce.LearningIntegration
         private NavMeshQueryFilter filter;
         private int episode, tick, arenaIndex, spawnPair, candidateTeam;
         private float spawnScale;
+        private int zoneStartOffsetSeconds;
+        private float zoneStartRadius;
         private double elapsed;
         private bool initialized, running, disposed;
         public double Elapsed => elapsed;
@@ -206,7 +208,9 @@ namespace Reinforce.LearningIntegration
                 groups[i / 3].RegisterAgent(agents[i]);
                 agents[i].Running = workers[i].Running = true;
             }
-            zone.ResetZone();
+            bool zonePressure = world.lesson == TeamLesson.Zone &&
+                TeamTactics.UsesZonePressure(spawnPair, cycle, world.evaluation, world.zonePressureEvaluation);
+            PrepareZone(positions, zonePressure);
             if (world.evaluation)
             {
                 pairMetrics = new DuelMetrics[9];
@@ -218,6 +222,28 @@ namespace Reinforce.LearningIntegration
             }
             ledger = new TeamRewardLedger(episode, maximumHealth, Gap(0), Gap(1));
             Physics.SyncTransforms(); running = true;
+        }
+
+        private void PrepareZone(Vector3[] spawns, bool pressure)
+        {
+            zone.ResetZone();
+            zoneStartOffsetSeconds = 0;
+            if (pressure)
+            {
+                float outermost = 0f;
+                foreach (Vector3 spawn in spawns)
+                    outermost = Mathf.Max(outermost, Vector3.ProjectOnPlane(spawn - zone.ZoneCenter, Vector3.up).magnitude);
+                float startRadius = outermost + 2f;
+                // Advance only the zone clock. The round and damage exposure start after the spawn setup.
+                while (zone.CurrentRadius > startRadius && !zone.IsCompleted && zoneStartOffsetSeconds < TeamTactics.MatchSeconds)
+                {
+                    zoneStartOffsetSeconds++;
+                    zone.StepSimulation(1f, episode, zoneStartOffsetSeconds, Array.Empty<ShotActor>());
+                }
+                if (zone.CurrentRadius > startRadius || zone.CurrentRadius < outermost)
+                    throw new InvalidOperationException($"Arena {arenaIndex} has no safe pressure start for these spawns.");
+            }
+            zoneStartRadius = zone.ZoneEnabled ? zone.CurrentRadius : 0f;
         }
 
         private Vector3[] ResolveSpawns(Vector3[] source, int pair, bool flip, int schedule, float distanceScale)
@@ -261,7 +287,14 @@ namespace Reinforce.LearningIntegration
             var source = lesson == TeamLesson.Combat ? (heldout ? combatEvaluationSpawns : combatSpawns) : (heldout ? evaluationSpawns : trainingSpawns);
             int cycle = schedule / (source.Length / 2);
             float scale = lesson == TeamLesson.Tactics ? TeamTactics.TacticsSpawnScale(pair, cycle, heldout) : 1f;
-            return ResolveSpawns(source, pair, !heldout && cycle % 2 == 1, schedule, scale);
+            Vector3[] positions = ResolveSpawns(source, pair, !heldout && cycle % 2 == 1, schedule, scale);
+            if (lesson == TeamLesson.Zone && TeamTactics.UsesZonePressure(pair, cycle, heldout, true))
+            {
+                PrepareZone(positions, true);
+                if (zoneStartOffsetSeconds <= 0) throw new InvalidOperationException("Zone pressure validation did not advance the ring.");
+                zone.ResetZone();
+            }
+            return positions;
         }
 
         private float GroundHeight(Vector3 position)
@@ -309,10 +342,7 @@ namespace Reinforce.LearningIntegration
                 }
                 else if (command == TeamCommand.Retreat)
                 {
-                    // Nearest point safely inside the current circle, never the position of an unseen opponent.
-                    Vector3 radial = Vector3.ProjectOnPlane(bodies[i].Position - zone.ZoneCenter, Vector3.up);
-                    goal = zone.ZoneCenter + radial.normalized * Mathf.Min(radial.magnitude, Mathf.Max(0f, zone.CurrentRadius - 5f));
-                    goal.y = GroundHeight(goal);
+                    // The flag route is checked at spawn; the retreat gate releases movement after reaching the safe interior.
                     arrival = 2f;
                 }
                 DecisionAction action = executors[i].Execute(command, workers[i].Action, goal, arrival, elapsed);
@@ -376,6 +406,7 @@ namespace Reinforce.LearningIntegration
                 {
                     arena = arenaIndex, episode = episode, seed = world.seed, spawnPair = spawnPair,
                     candidateTeam = candidateTeam, outcome = outcome.ToString(), seconds = elapsed, spawnScale = spawnScale,
+                    zoneStartOffsetSeconds = zoneStartOffsetSeconds, zoneStartRadius = zoneStartRadius,
                     health = health, rewards = (float[])ledger.Rewards.Clone(),
                     combatDamage = (float[])ledger.CombatDamage.Clone(), zoneDamage = (float[])ledger.ZoneDamage.Clone(),
                     approachReward = (float[])ledger.ApproachReward.Clone(), outsideSeconds = (float[])outside.Clone(),
@@ -454,7 +485,12 @@ namespace Reinforce.LearningIntegration
         {
             interruptedSupport = false;
             if (command < TeamCommand.Autonomous || command > TeamCommand.Retreat) return false;
-            if (command == TeamCommand.Retreat) return zone.ZoneEnabled;
+            if (command == TeamCommand.Retreat)
+            {
+                if (!zone.ZoneEnabled) return false;
+                Vector3 offset = Vector3.ProjectOnPlane(bodies[slot].Position - zone.ZoneCenter, Vector3.up);
+                return TeamTactics.CanRetreatFromZone(offset.sqrMagnitude, zone.CurrentRadius);
+            }
             bool support = TeamTactics.IsSupport(command);
             if (TeamTactics.YieldsToCombat(world.lesson, command) && HasLiveTarget(slot))
             {

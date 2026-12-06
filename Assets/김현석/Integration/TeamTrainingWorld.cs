@@ -16,7 +16,8 @@ namespace Reinforce.LearningIntegration
         public int arena, episode, seed, spawnPair, candidateTeam;
         public string outcome;
         public double seconds;
-        public float spawnScale;
+        public float spawnScale, zoneStartRadius;
+        public int zoneStartOffsetSeconds;
         public float[] health, rewards, combatDamage, zoneDamage, approachReward, outsideSeconds;
         public float[] firstEntrySeconds;
         public bool[] startedInside, zoneDeaths;
@@ -37,6 +38,8 @@ namespace Reinforce.LearningIntegration
         public bool hideOtherArenaVisuals = true;
         [Header("Evaluation: one arena, no Python trainer")]
         public bool evaluation;
+        [Tooltip("Zone evaluation only: start with the ring close to the outermost spawn.")]
+        public bool zonePressureEvaluation;
         public int evaluationRounds = 100;
         public ModelAsset candidateModel, opponentModel;
         public TeamBaseline candidateBaseline = TeamBaseline.Rule, opponentBaseline = TeamBaseline.Rule;
@@ -64,6 +67,8 @@ namespace Reinforce.LearningIntegration
                     throw new InvalidOperationException("Assign the frozen Zone model, settings and exactly 16 training arenas (one for evaluation).");
                 if (evaluationRounds < 2 || evaluationRounds % 2 != 0)
                     throw new InvalidOperationException("Evaluation needs an even number of rounds for paired side swaps.");
+                if (zonePressureEvaluation && (!evaluation || lesson != TeamLesson.Zone))
+                    throw new InvalidOperationException("Zone Pressure Evaluation requires offline evaluation with Lesson=Zone.");
                 workerSettings.Validate();
                 previousStepping = Academy.Instance.AutomaticSteppingEnabled;
                 previousBackground = Application.runInBackground;
@@ -126,6 +131,9 @@ namespace Reinforce.LearningIntegration
                     if (lesson == TeamLesson.Tactics &&
                         Academy.Instance.EnvironmentParameters.GetWithDefault("team_tactics_revision", 1) != TeamTactics.TacticsRevision)
                         throw new InvalidOperationException($"Use the updated Tactics configuration with team_tactics_revision: {TeamTactics.TacticsRevision}.");
+                    if (lesson == TeamLesson.Zone &&
+                        Academy.Instance.EnvironmentParameters.GetWithDefault("team_zone_revision", 1) != TeamTactics.ZoneRevision)
+                        throw new InvalidOperationException($"Use the updated Zone configuration with team_zone_revision: {TeamTactics.ZoneRevision}.");
                 }
                 if (resetRequested)
                 {
@@ -179,9 +187,13 @@ namespace Reinforce.LearningIntegration
                 matchSeconds = TeamTactics.MatchSeconds, evaluationRounds = evaluationRounds,
                 map = arenas[0].environment.MapId, mapVersion = arenas[0].environment.MapVersion,
                 navigation = "NavMesh path + existing CharacterController; frozen PPO after arrival or Autonomous",
-                rewardVersion = lesson == TeamLesson.Tactics
-                    ? "team-tactics-v3: terminal1 damage0.3 approach0.03-precontact rally-support-yield spawn78-100-mix"
-                    : "team-v1: terminal1 damage0.3 approach0.1-only-Tactics",
+                rewardVersion = lesson switch
+                {
+                    TeamLesson.Tactics => "team-tactics-v3: terminal1 damage0.3 approach0.03-precontact rally-support-yield spawn78-100-mix",
+                    TeamLesson.Zone or TeamLesson.SelfPlay => "team-zone-v2: terminal1 damage0.3 rally-support-yield retreat-edge6",
+                    _ => "team-v1: terminal1 damage0.3 approach0.1-only-Tactics"
+                },
+                zonePressureEvaluation = zonePressureEvaluation,
                 zoneConfiguration = JsonUtility.ToJson(arenas[0].zone)
             }, true));
             roundWriter = new StreamWriter(Path.Combine(records, "rounds.jsonl"), false);
@@ -233,7 +245,7 @@ namespace Reinforce.LearningIntegration
         private sealed class TeamManifest
         {
             public string schema, stage, runId, worker, candidate, opponent, map, navigation, rewardVersion, zoneConfiguration;
-            public bool evaluation;
+            public bool evaluation, zonePressureEvaluation;
             public int seed, arenaCount, participantsPerArena, membersPerTeam, workerDecisionPeriod, mapVersion, evaluationRounds;
             public float fixedDeltaTime, upperDecisionSeconds, turnDegreesPerSecond, matchSeconds;
         }

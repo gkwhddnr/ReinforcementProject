@@ -68,12 +68,12 @@ CUDA_VISIBLE_DEVICES=0 .venv/bin/mlagents-learn \
 | --- | --- | --- | --- |
 | 1 Combat | `Team_01_Combat_16` | 근거리 전투·지원 선택, 팀 보상 연결 | 100,000 |
 | 2 Tactics | `Team_02_Tactics_16` | 실전 거리에서 중앙 집결·아군 지원·교전 전환 판단 | 100,000 |
-| 3 Zone | `Team_03_Zone_16` | 자기장 축소·피해를 포함한 후퇴·교전 판단 | 200,000 |
+| 3 Zone | `Team_03_Zone_16` | 기본·경계 배치에서 후퇴와 교전 전환 판단 | 100,000 |
 | 4 SelfPlay | `Team_04_SelfPlay_16` | 최근·과거 상대 정책과 자가대전 | 500,000 |
 
 1~3단계의 B팀은 같은 Zone 하위 모델과 고정된 규칙 상위를 쓴다. Combat에서는 자율 전투, 이후에는 미발견 시 집결·적 발견 시 자율 전투·자기장 밖에서 후퇴다. 4단계는 양 팀 상위를 자가대전으로 연결한다.
 
-Combat은 깃발 양쪽 약 7.5m 팀 중심에서 시작한다. 평가는 약 8.5m와 다른 각도를 사용한다. 멤버 위치는 이격·충돌·NavMesh를 검사하므로 각 캐릭터의 정확한 거리는 다르다. 2~4단계는 기존 맵의 훈련 16쌍과 보류 평가 10쌍을 분리한다. Tactics 003은 중간 거리와 실전 거리를 혼합한다. Zone/SelfPlay의 훈련 배치는 기존 거리를 사용한다.
+Combat은 깃발 양쪽 약 7.5m 팀 중심에서 시작한다. 평가는 약 8.5m와 다른 각도를 사용한다. 멤버 위치는 이격·충돌·NavMesh를 검사하므로 각 캐릭터의 정확한 거리는 다르다. 2~4단계는 기존 맵의 훈련 16쌍과 보류 평가 10쌍을 분리한다. Tactics 003은 중간 거리와 실전 거리를 혼합한다. Zone/SelfPlay의 훈련 스폰은 기존 거리에서 시작하며, Zone 002는 일부 경기에서 자기장 시작 반경을 줄인다.
 
 예산은 수렴 보장이 아니다. 스텝은 **상위 에이전트별 결정 수의 합계**이며 게임 시간·에피소드·기존 개인 PPO 스텝과 구분한다. 상위 결정은 시뮬레이션 0.5초마다, 1~3단계 학습 측 상위 에이전트는 48명이다. 각 단계 완료 후 평가를 통과해야 다음 단계로 간다.
 
@@ -124,17 +124,26 @@ Lesson=Tactics로 003 코드에서 Rule 기준팀, 002의 124,852 모델, 003 �
 
 ## 3. 자기장 대응
 
-PC: **Team_03_Zone_16**, `Training Run Id=team-v1-zone-001`.
+PC는 **Team_03_Zone_16**을 열고 `Training Run Id=team-v1-zone-002`, `Lesson=Zone`, `Evaluation=꺼짐`, `Seed=42`로 맞춘다. Worker Model은 기존 1대1 Zone 001의 `DuelPPO.onnx`를 사용한다.
+
+Zone 001 훈련 846경기 중 자기장 피해가 발생한 경기는 1경기였다. 같은 Zone 평가에서 Tactics 003은 42승, Zone 001은 28승을 기록했다. Zone 002는 **Tactics 003**에서 다시 시작한다. Zone과 SelfPlay에서도 집결·지원 중 살아 있는 적을 직접 탐지하면 전투로 전환한다. 후퇴는 자기장 밖이거나 안쪽 경계 6m 이내일 때 선택할 수 있다. 후퇴를 선택하면 중앙 방향으로 이동하고, 경계에서 6m보다 깊게 들어오면 자율 전투로 돌아갈 수 있다.
+
+첫 경기부터 16개 경기장 중 **12개는 기존 자기장 일정**, **4개는 경계 압박 일정**을 사용하고 배치를 순환한다. 경계 압박 경기에서는 가장 바깥 스폰에서 약 2m 여유가 남는 지점까지 자기장 축소 일정만 미리 진행한다. 경기 타이머와 피해는 스폰 배치 후 시작한다. 경기별 `zoneStartOffsetSeconds`, `zoneStartRadius`, `outsideSeconds`로 실제 노출을 확인한다.
 
 ```bash
+cd /workspace/data4/khs/Github/ReinforcementProject
+trainer_dir="Assets/김현석/PresentationArchives/Trainer"
+
 CUDA_VISIBLE_DEVICES=0 .venv/bin/mlagents-learn \
   "Assets/김현석/Training/Data/team-zone.yaml" \
-  --results-dir="$trainer_dir" --run-id=team-v1-zone-001 \
+  --results-dir="$trainer_dir" --run-id=team-v1-zone-002 \
   --initialize-from=team-v1-tactics-003 \
   --num-envs=1 --base-port=5004 --seed=42 --torch-device=cuda:0 --timeout-wait=300
 ```
 
-기존 Zone과 같은 110m→25m, 30초 축소 4회·중간 대기 20초, 밖에서 초당 5 피해다. Lesson=Zone으로 같은 조건의 기준팀과 비교한다. 자기장 피해를 상대의 전투 피해로 계산하지 않는다. 후퇴는 상위의 선택이며 모두를 강제로 안전지대로 보내는 전역 규칙은 없다.
+초기 예산은 10만 상위 스텝, 저장 주기는 1만 스텝, 초기 학습률은 0.0001이다. 승패·전투 피해·자기장 피해 보상은 Zone 001과 같다.
+
+**평가는 새 코드에서 같은 Zone 조건을 맞춘다.** `Team_00_Evaluation`의 `Lesson=Zone`에서 `Zone Pressure Evaluation`을 끄면 기본 일정이고, 켜면 모든 평가 경기에 경계 압박을 적용한다. 비교할 두 평가의 옵션 값과 Seed를 맞춘다. 모델은 Rule 기준팀(양쪽 빈 모델 + Rule), 학습 전 Tactics 003, 학습 후 Zone 002를 사용할 수 있다. 기본 일정의 승패·실제 피해로 교전 성능을 비교하고, 경계 압박 일정의 자기장 밖 시간·피해·사망으로 대응을 비교한다. 평가 검사기는 두 일정을 섞어 비교하지 않는다.
 
 ## 4. 자가대전
 
@@ -144,7 +153,7 @@ PC: **Team_04_SelfPlay_16**, `Training Run Id=team-v1-selfplay-001`.
 CUDA_VISIBLE_DEVICES=0 .venv/bin/mlagents-learn \
   "Assets/김현석/Training/Data/team-selfplay.yaml" \
   --results-dir="$trainer_dir" --run-id=team-v1-selfplay-001 \
-  --initialize-from=team-v1-zone-001 \
+  --initialize-from=team-v1-zone-002 \
   --num-envs=1 --base-port=5004 --seed=42 --torch-device=cuda:0 --timeout-wait=300
 ```
 
@@ -152,7 +161,7 @@ CUDA_VISIBLE_DEVICES=0 .venv/bin/mlagents-learn \
 
 ## 저장·재개·중간 모델
 
-체크포인트는 Tactics 003에서 **10,000 상위 스텝마다**, 다른 단계에서 **25,000 상위 스텝마다** `.onnx`와 `.pt`를 저장한다. 처리한 trajectory 때문에 파일명 스텝은 정확한 배수와 다를 수 있다. 종료 시 최종 모델도 저장한다.
+체크포인트는 Tactics 003과 Zone 002에서 **10,000 상위 스텝마다**, 다른 단계에서 **25,000 상위 스텝마다** `.onnx`와 `.pt`를 저장한다. 처리한 trajectory 때문에 파일명 스텝은 정확한 배수와 다를 수 있다. 종료 시 최종 모델도 저장한다.
 
 ```text
 PresentationArchives/Trainer/<run-id>/

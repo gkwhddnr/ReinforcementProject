@@ -15,19 +15,32 @@ namespace Reinforce.Training
         public const float DecisionSeconds = 0.5f, MatchSeconds = 300f, SupportMeters = 5f;
         public const float ArenaSpacing = 512f;
         public const int TacticsRevision = 3;
+        public const int ZoneRevision = 2;
         public const float TacticsApproachLimit = 0.03f;
+        public const float ZoneRetreatMargin = 6f;
 
         public static float TacticsSpawnScale(int spawnPair, int cycle, bool evaluation)
         {
-            // Keep the same distance when a layout swaps sides, then rotate the medium-distance pairs.
-            return !evaluation && (spawnPair + cycle / 2) % 4 == 0 ? 0.78f : 1f;
+            return !evaluation && RotatingQuarter(spawnPair, cycle) ? 0.78f : 1f;
+        }
+
+        public static bool UsesZonePressure(int spawnPair, int cycle, bool evaluation, bool pressureEvaluation) =>
+            evaluation ? pressureEvaluation : RotatingQuarter(spawnPair, cycle);
+
+        // Keep the same variant across both side assignments before rotating the selected layouts.
+        private static bool RotatingQuarter(int spawnPair, int cycle) => (spawnPair + cycle / 2) % 4 == 0;
+
+        public static bool CanRetreatFromZone(float distanceSquared, float radius)
+        {
+            float safeRadius = Math.Max(0f, radius - ZoneRetreatMargin);
+            return distanceSquared >= safeRadius * safeRadius;
         }
 
         public static bool IsSupport(TeamCommand command) =>
             command == TeamCommand.SupportFirst || command == TeamCommand.SupportSecond;
 
         public static bool YieldsToCombat(TeamLesson lesson, TeamCommand command) =>
-            lesson == TeamLesson.Tactics && (command == TeamCommand.Rally || IsSupport(command));
+            lesson >= TeamLesson.Tactics && (command == TeamCommand.Rally || IsSupport(command));
 
         public static int Ally(int member, int slot)
         {

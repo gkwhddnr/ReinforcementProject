@@ -108,11 +108,40 @@ namespace Reinforce.Training.Tests
         [TestCase(TeamLesson.Tactics, TeamCommand.Autonomous, false)]
         [TestCase(TeamLesson.Tactics, TeamCommand.Retreat, false)]
         [TestCase(TeamLesson.Combat, TeamCommand.SupportFirst, false)]
-        [TestCase(TeamLesson.Zone, TeamCommand.SupportFirst, false)]
-        [TestCase(TeamLesson.SelfPlay, TeamCommand.SupportSecond, false)]
-        public void ContactInterruptsTacticsRallyAndSupportOnly(TeamLesson lesson, TeamCommand command, bool expected)
+        [TestCase(TeamLesson.Zone, TeamCommand.Rally, true)]
+        [TestCase(TeamLesson.Zone, TeamCommand.SupportFirst, true)]
+        [TestCase(TeamLesson.Zone, TeamCommand.Retreat, false)]
+        [TestCase(TeamLesson.SelfPlay, TeamCommand.SupportSecond, true)]
+        public void ContactInterruptsRallyAndSupportButLeavesRetreatAvailable(TeamLesson lesson, TeamCommand command, bool expected)
         {
             Assert.That(TeamTactics.YieldsToCombat(lesson, command), Is.EqualTo(expected));
+        }
+
+        [TestCase(40f, 50f, false)]
+        [TestCase(44f, 50f, true)]
+        [TestCase(50f, 50f, true)]
+        [TestCase(58f, 50f, true)]
+        public void RetreatIsAvailableAtTheBoundaryAndOutside(float distance, float radius, bool expected)
+        {
+            Assert.That(TeamTactics.CanRetreatFromZone(distance * distance, radius), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void ZonePressureUsesFourOfSixteenTrainingLayoutsAndAnExplicitEvaluationMode()
+        {
+            for (int cycle = 0; cycle < 8; cycle += 2)
+            {
+                int pressureCount = 0;
+                for (int pair = 0; pair < 16; pair++)
+                {
+                    bool pressure = TeamTactics.UsesZonePressure(pair, cycle, false, false);
+                    Assert.That(TeamTactics.UsesZonePressure(pair, cycle + 1, false, false), Is.EqualTo(pressure));
+                    Assert.That(TeamTactics.UsesZonePressure(pair, cycle, true, false), Is.False);
+                    Assert.That(TeamTactics.UsesZonePressure(pair, cycle, true, true), Is.True);
+                    if (pressure) pressureCount++;
+                }
+                Assert.That(pressureCount, Is.EqualTo(4));
+            }
         }
 
         [Test]

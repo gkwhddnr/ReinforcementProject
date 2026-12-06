@@ -59,6 +59,36 @@ class TeamCheckTests(unittest.TestCase):
             self.write_nan_row(path)
             with self.assertRaises(ValueError): read_evaluation(path)
 
+    def test_first_physics_tick_after_time_limit_is_a_valid_timeout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "evaluation"; self.write(path)
+            manifest_path = path / "manifest.json"
+            manifest = json.loads(manifest_path.read_text())
+            manifest["fixedDeltaTime"] = 0.019999992102384567
+            manifest_path.write_text(json.dumps(manifest))
+            rounds_path = path / "rounds.jsonl"
+            rows = [json.loads(line) for line in rounds_path.read_text().splitlines()]
+            rows[0]["seconds"] = 300.0198815278709
+            rounds_path.write_text("\n".join(json.dumps(row) for row in rows))
+            self.assertEqual(read_evaluation(path)[1]["timeouts"], 1)
+            rows[0]["seconds"] = 300.0398815199733
+            rounds_path.write_text("\n".join(json.dumps(row) for row in rows))
+            with self.assertRaisesRegex(ValueError, "Invalid match duration"):
+                read_evaluation(path)
+
+    def test_promotion_does_not_compare_standard_and_pressure_modes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            candidate, baseline = Path(tmp) / "candidate", Path(tmp) / "baseline"
+            self.write(candidate)
+            self.write(baseline, "Rule", 50)
+            for directory, pressure in ((candidate, True), (baseline, False)):
+                path = directory / "manifest.json"
+                manifest = json.loads(path.read_text())
+                manifest.update(stage="Zone", zonePressureEvaluation=pressure)
+                path.write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, "same worker"):
+                check(candidate, baseline)
+
     def write_nan_row(self, path):
         rows = (path / "rounds.jsonl").read_text().splitlines()
         row = json.loads(rows[0]); row["zoneDamage"] = [float("nan"), 0]

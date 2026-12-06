@@ -41,6 +41,12 @@ def read_evaluation(directory):
                 "turnDegreesPerSecond", "matchSeconds", "navigation", "rewardVersion", "zoneConfiguration")
     if any(key not in manifest or manifest[key] is None for key in required):
         raise ValueError("Evaluation manifest is missing reproducibility settings")
+    match_seconds, fixed_step = manifest["matchSeconds"], manifest["fixedDeltaTime"]
+    if (match_seconds != 300 or isinstance(fixed_step, bool) or not isinstance(fixed_step, (int, float))
+            or not math.isfinite(fixed_step) or fixed_step <= 0):
+        raise ValueError("Invalid match timing configuration")
+    # Unity settles the round on the first physics tick at or beyond the time limit.
+    last_tick = max(match_seconds, math.ceil((match_seconds - 0.00001) / fixed_step) * fixed_step)
     for key in ("worker", "candidate", "opponent"):
         _identity(manifest[key])
     if isinstance(expected, bool) or not isinstance(expected, int) or expected < 100 or expected % 2:
@@ -62,7 +68,7 @@ def read_evaluation(directory):
         if row.get("outcome") not in {"FirstWins", "SecondWins", "Draw"}:
             raise ValueError("Invalid completed outcome")
         seconds = row.get("seconds")
-        if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or not math.isfinite(seconds) or not 0 < seconds <= 300.0001:
+        if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or not math.isfinite(seconds) or not 0 < seconds <= last_tick + 0.0001:
             raise ValueError("Invalid match duration")
         _numbers(row, "health", 6)
         lifetimes = _numbers(row, "survivalSeconds", 6)
@@ -126,7 +132,7 @@ def check(directory, baseline_directory=None):
             other, baseline = read_evaluation(baseline_directory)
             fields = ("schema", "stage", "seed", "evaluationRounds", "map", "mapVersion",
                       "fixedDeltaTime", "upperDecisionSeconds", "workerDecisionPeriod", "turnDegreesPerSecond",
-                      "matchSeconds", "navigation", "rewardVersion", "zoneConfiguration")
+                      "matchSeconds", "navigation", "rewardVersion", "zoneConfiguration", "zonePressureEvaluation")
             if (any(other.get(key) != manifest.get(key) for key in fields)
                     or any(_identity(other[key]) != _identity(manifest[key]) for key in ("worker", "opponent"))):
                 raise ValueError("Baseline must use the same worker, opponent, stage, seed, map and settings")
