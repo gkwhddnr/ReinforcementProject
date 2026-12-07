@@ -19,11 +19,13 @@ namespace Reinforce.LearningIntegration
         public float spawnScale, zoneStartRadius;
         public int zoneStartOffsetSeconds;
         public float[] health, rewards, combatDamage, zoneDamage, approachReward, outsideSeconds, zoneExposurePenalty;
+        public float[] rallyTransitSeconds, rallyTransitDamage;
         public float[] firstEntrySeconds;
         public bool[] startedInside, zoneDeaths;
         public float[] survivalSeconds;
         public int[] shots, actualHits, engagements, coverEngagements;
         public int[] commandTicks, supportCombatTransitions, failedPlans, successfulPlans;
+        public int[] rallyDetours;
     }
 
     [DefaultExecutionOrder(-10000), DisallowMultipleComponent]
@@ -40,6 +42,8 @@ namespace Reinforce.LearningIntegration
         public bool evaluation;
         [Tooltip("Zone evaluation only: start with the ring close to the outermost spawn.")]
         public bool zonePressureEvaluation;
+        [Tooltip("Offline evaluation only: let the candidate team use cover on its rally route.")]
+        public bool coverRallyEvaluation;
         public int evaluationRounds = 100;
         public ModelAsset candidateModel, opponentModel;
         public TeamBaseline candidateBaseline = TeamBaseline.Rule, opponentBaseline = TeamBaseline.Rule;
@@ -69,6 +73,8 @@ namespace Reinforce.LearningIntegration
                     throw new InvalidOperationException("Evaluation needs an even number of rounds for paired side swaps.");
                 if (zonePressureEvaluation && (!evaluation || lesson != TeamLesson.Zone))
                     throw new InvalidOperationException("Zone Pressure Evaluation requires offline evaluation with Lesson=Zone.");
+                if (coverRallyEvaluation && !evaluation)
+                    throw new InvalidOperationException("Cover Rally Evaluation requires offline evaluation.");
                 workerSettings.Validate();
                 previousStepping = Academy.Instance.AutomaticSteppingEnabled;
                 previousBackground = Application.runInBackground;
@@ -195,6 +201,7 @@ namespace Reinforce.LearningIntegration
                     _ => "team-v1: terminal1 damage0.3 approach0.1-only-Tactics"
                 },
                 zonePressureEvaluation = zonePressureEvaluation,
+                coverRallyEvaluation = coverRallyEvaluation,
                 zoneConfiguration = JsonUtility.ToJson(arenas[0].zone)
             }, true));
             roundWriter = new StreamWriter(Path.Combine(records, "rounds.jsonl"), false);
@@ -246,7 +253,7 @@ namespace Reinforce.LearningIntegration
         private sealed class TeamManifest
         {
             public string schema, stage, runId, worker, candidate, opponent, map, navigation, rewardVersion, zoneConfiguration;
-            public bool evaluation, zonePressureEvaluation;
+            public bool evaluation, zonePressureEvaluation, coverRallyEvaluation;
             public int seed, arenaCount, participantsPerArena, membersPerTeam, workerDecisionPeriod, mapVersion, evaluationRounds;
             public float fixedDeltaTime, upperDecisionSeconds, turnDegreesPerSecond, matchSeconds;
         }

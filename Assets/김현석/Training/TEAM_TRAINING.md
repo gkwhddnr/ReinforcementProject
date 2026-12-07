@@ -203,6 +203,14 @@ Combat은 baseline 없이 기본 연결 기준을 검사할 수 있다. 이후 �
 
 초기 운영 기준은 실제 피해 발생 80% 이상, 경로 실패 5% 이하, Combat 이후 승률 55% 이상 및 기준보다 5%p 이상 개선이다. Zone/SelfPlay에는 자기장 사망이 발생한 경기가 20% 이하이고 평균 팀 자기장 피해가 기준보다 10HP 넘게 늘지 않는 조건을 더했다. 이는 **제안된 진급 기준이며 수렴·통계적 유의성의 증명은 아니다.** 실패하면 원인을 수정하고 실험 버전을 구분한다.
 
+### 집결 경로 비교
+
+`Team_00_Evaluation`의 `Team Training World`에서 `Lesson=Zone`, `Evaluation=켬`, `Zone Pressure Evaluation=끔`, `Evaluation Rounds=100`을 설정한다. `Candidate Model`은 팀 Zone 002의 `team-v1-zone-002/SquadTactics.onnx`, `Opponent Model=None`, `Opponent Baseline=Rule`, `Worker Model`은 기존 1대1 PPO다.
+
+시드 42에서 `Cover Rally Evaluation`을 끈 뒤 한 번, 켠 뒤 한 번 평가한다. 시드 1001에서도 반복한다. 옵션을 켜면 후보팀이 직접 교전하기 전 집결에서 엄폐를 경유할 수 있고, Rule 상대는 기존 경로를 사용한다. 경로는 깃발 쪽 시야를 기준으로 평가하며 직행보다 20% 이내로 길어지는 경유 경로만 허용한다. 적을 발견하면 기존 교전 전환을 사용한다.
+
+두 경로를 같은 시드끼리 비교한다. `rallyDetours`는 경유 경로 선택 횟수, `rallyTransitDamage`는 집결 중 상대에게 받은 피해, `rallyTransitSeconds`는 집결 이동 시간이다. 모두 팀별 값이며 `candidateTeam` 인덱스를 사용한다. 중앙 도달률과 최초 도달 시간은 `startedInside`와 `firstEntrySeconds`, 안정성은 승패와 경로 실패율로 확인한다. 경유 옵션이 다른 평가는 일반 모델 진급 검사에서 구분된다.
+
 ## 관측·행동·보상 계약
 
 상위 스키마는 `team-v1-65-5-zone-worker21`이다. X/Z 위치는 캐릭터 기준이며 256m로 나눠 [-1,1]로 제한한다. 아군 슬롯은 자기 팀 내 다음 두 멤버를 순환 순서로 고정한다.

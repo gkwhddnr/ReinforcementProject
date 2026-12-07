@@ -39,6 +39,8 @@ namespace Reinforce.LearningIntegration
         private readonly int[] supportCombatTransitions = new int[2];
         private readonly bool[] startedInside = new bool[6], zoneDeaths = new bool[6];
         private readonly float[] firstEntry = new float[6];
+        private readonly bool[] rallyInTransit = new bool[6];
+        private readonly float[] rallyTransitSeconds = new float[2], rallyTransitDamage = new float[2];
         private readonly float[] survival = new float[6];
         private readonly int[] shotCounts = new int[6], hitCounts = new int[6];
         private readonly HashSet<(int, int)> shotKeys = new HashSet<(int, int)>();
@@ -167,6 +169,8 @@ namespace Reinforce.LearningIntegration
             Array.Clear(survival, 0, 6); Array.Clear(shotCounts, 0, 6); Array.Clear(hitCounts, 0, 6);
             candidateTeam = world.evaluation ? CompletedRounds % 2 : 0;
             Array.Clear(sentRewards, 0, 2); Array.Clear(outside, 0, 6); Array.Clear(commands, 0, 10);
+            Array.Clear(rallyInTransit, 0, 6);
+            Array.Clear(rallyTransitSeconds, 0, 2); Array.Clear(rallyTransitDamage, 0, 2);
             Array.Clear(supportCombatTransitions, 0, 2);
             Array.Clear(zoneDeaths, 0, 6);
             Array.Clear(visible, 0, visible.Length);
@@ -313,6 +317,21 @@ namespace Reinforce.LearningIntegration
             return positions;
         }
 
+        public int ValidateRallyCover(int schedule)
+        {
+            var positions = ValidateSpawnLayout(schedule % (evaluationSpawns.Length / 2), true, schedule, TeamLesson.SelfPlay);
+            var path = new NavMeshPath();
+            int detours = 0;
+            foreach (Vector3 position in positions)
+            {
+                if (!TeamRallyRoute.TryPath(position, flag.position, filter, bounds.min, bounds.max, path, out var corners))
+                    throw new InvalidOperationException("Evaluation spawn needs a direct fallback route.");
+                if (TeamRallyRoute.Find(corners, flag.position, CapturePointRound.Radius, filter, bounds.min, bounds.max,
+                    gameObject.scene).HasValue) detours++;
+            }
+            return detours;
+        }
+
         private float GroundHeight(Vector3 position)
         {
             var terrain = environment.TerrainCollider;
@@ -361,9 +380,13 @@ namespace Reinforce.LearningIntegration
                     // The flag route is checked at spawn; the retreat gate releases movement after reaching the safe interior.
                     arrival = 2f;
                 }
-                DecisionAction action = executors[i].Execute(command, workers[i].Action, goal, arrival, elapsed);
+                int team = i / 3;
+                DecisionAction action = executors[i].Execute(command, workers[i].Action, goal, arrival, elapsed,
+                    world.coverRallyEvaluation && team == candidateTeam);
+                rallyInTransit[i] = command == TeamCommand.Rally && !executors[i].Arrived;
+                if (rallyInTransit[i]) rallyTransitSeconds[team] += Time.fixedDeltaTime;
                 bridges[i].ApplyAction(action); bridges[i].StepMovement();
-                commands[i / 3 * 5 + (int)command]++;
+                commands[team * 5 + (int)command]++;
             }
         }
 
@@ -442,6 +465,9 @@ namespace Reinforce.LearningIntegration
                     survivalSeconds = (float[])survival.Clone(), shots = (int[])shotCounts.Clone(), actualHits = (int[])hitCounts.Clone(),
                     engagements = PairTotals(false), coverEngagements = PairTotals(true),
                     commandTicks = (int[])commands.Clone(), supportCombatTransitions = (int[])supportCombatTransitions.Clone(),
+                    rallyTransitSeconds = (float[])rallyTransitSeconds.Clone(), rallyTransitDamage = (float[])rallyTransitDamage.Clone(),
+                    rallyDetours = new[] { executors[0].RallyDetours + executors[1].RallyDetours + executors[2].RallyDetours,
+                        executors[3].RallyDetours + executors[4].RallyDetours + executors[5].RallyDetours },
                     failedPlans = SumPlans(true), successfulPlans = SumPlans(false)
                 });
                 foreach (var agent in agents) agent.Running = false;
@@ -598,7 +624,9 @@ namespace Reinforce.LearningIntegration
             hitCounts[shooter]++;
             int victim = IndexOfActor(shot.HitActorId.Value);
             if (shooter < 0 || victim < 0) throw new InvalidOperationException("A shot crossed arena ownership.");
-            ledger.Damage(shot.EpisodeId, shooter, victim, $"shot:{shot.ShooterId}:{shot.Sequence}", shot.Damage.Applied);
+            if (ledger.Damage(shot.EpisodeId, shooter, victim, $"shot:{shot.ShooterId}:{shot.Sequence}", shot.Damage.Applied) &&
+                rallyInTransit[victim])
+                rallyTransitDamage[victim / 3] += shot.Damage.Applied;
         }
 
         private void RecordZone(int matchId, ShotActor actor, DamageReceipt receipt)

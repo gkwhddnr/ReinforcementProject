@@ -208,6 +208,10 @@ namespace Reinforce.LearningIntegration.Editor
             var evaluation = EditorSceneManager.OpenScene(EvaluationScene);
             var evaluator = evaluation.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<TeamTrainingWorld>(true)).Single();
             if (!evaluator.evaluation || evaluator.arenas.Length != 1) throw new InvalidOperationException("Evaluation scene must contain one arena.");
+            int rallyDetours = Enumerable.Range(0, 50).Sum(i => evaluator.arenas[0].ValidateRallyCover(i));
+            if (rallyDetours == 0 || rallyDetours == 300)
+                throw new InvalidOperationException("Expected both cover detours and direct routes among the 300 evaluation spawn positions.");
+            Debug.Log($"RALLY_COVER_VALIDATION_PASSED: {rallyDetours} cover detours; {300 - rallyDetours} direct routes.");
             Debug.Log($"TEAM_VALIDATION_PASSED: four scenes x 16 arenas; {layouts} six-person spawn/path layouts; one evaluation scene. No Play/inference/training.");
         }
 
