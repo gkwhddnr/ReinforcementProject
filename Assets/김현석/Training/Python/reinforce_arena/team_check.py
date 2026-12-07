@@ -133,9 +133,14 @@ def check(directory, baseline_directory=None):
             fields = ("schema", "stage", "seed", "evaluationRounds", "map", "mapVersion",
                       "fixedDeltaTime", "upperDecisionSeconds", "workerDecisionPeriod", "turnDegreesPerSecond",
                       "matchSeconds", "navigation", "rewardVersion", "zoneConfiguration", "zonePressureEvaluation")
+            baseline_cover_version, candidate_cover_version = (
+                setting.get("combatCoverVersion", 1 if setting.get("combatCoverEvaluation") else 0)
+                for setting in (other, manifest)
+            )
             if (any(other.get(key) != manifest.get(key) for key in fields)
                     or any(other.get(key, False) != manifest.get(key, False)
                            for key in ("coverRallyEvaluation", "coverRallyBothTeams", "combatCoverEvaluation"))
+                    or baseline_cover_version != candidate_cover_version
                     or any(_identity(other[key]) != _identity(manifest[key]) for key in ("worker", "opponent"))):
                 raise ValueError("Baseline must use the same worker, opponent, stage, seed, map and settings")
             if _identity(other["candidate"]) == _identity(manifest["candidate"]):

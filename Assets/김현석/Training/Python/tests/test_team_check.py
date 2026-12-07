@@ -138,6 +138,15 @@ class TeamCheckTests(unittest.TestCase):
             path.write_text(json.dumps(manifest))
             with self.assertRaisesRegex(ValueError, "same worker"):
                 check(candidate, baseline)
+            baseline_path = baseline / "manifest.json"
+            baseline_settings = json.loads(baseline_path.read_text())
+            baseline_settings["combatCoverEvaluation"] = True
+            baseline_path.write_text(json.dumps(baseline_settings))
+            self.assertTrue(check(candidate, baseline)["passed"])
+            manifest["combatCoverVersion"] = 2
+            path.write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, "same worker"):
+                check(candidate, baseline)
 
     def write_nan_row(self, path):
         rows = (path / "rounds.jsonl").read_text().splitlines()

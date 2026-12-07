@@ -333,24 +333,34 @@ namespace Reinforce.LearningIntegration
             return detours;
         }
 
-        public int ValidateCombatCover()
+        public (int moves, int alternatives) ValidateCombatCover()
         {
             var arenaBounds = environment.TerrainCollider.bounds;
             var query = new NavMeshQueryFilter { agentTypeID = surface.agentTypeID, areaMask = NavMesh.AllAreas };
             zone.ResetZone();
-            int moves = 0;
+            int moves = 0, alternatives = 0;
             for (int radius = 8; radius <= 32; radius += 8)
                 for (int i = 0; i < 16; i++)
                 {
                     float angle = i * Mathf.PI / 8f;
                     Vector3 sample = flag.position + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius;
                     sample.y = GroundHeight(sample);
-                    if (NavMesh.SamplePosition(sample, out var start, 1.5f, query) &&
-                        TeamCombatCover.Find(start.position, flag.position + Vector3.up * 1.55f, zone, query,
-                            arenaBounds.min, arenaBounds.max, gameObject.scene).HasValue)
-                        moves++;
+                    if (!NavMesh.SamplePosition(sample, out var start, 1.5f, query)) continue;
+                    Vector3 observer = flag.position + Vector3.up * 1.55f;
+                    Vector3? first = TeamCombatCover.Find(start.position, observer, zone, query,
+                        arenaBounds.min, arenaBounds.max, gameObject.scene);
+                    if (!first.HasValue) continue;
+
+                    Vector3? recent = TeamCombatCover.Find(start.position, observer, zone, query,
+                        arenaBounds.min, arenaBounds.max, gameObject.scene, first, 6d);
+                    Vector3? expired = TeamCombatCover.Find(start.position, observer, zone, query,
+                        arenaBounds.min, arenaBounds.max, gameObject.scene, first, 12d);
+                    if (!recent.HasValue || expired != first)
+                        throw new InvalidOperationException("A recent cover remains available and its revisit cost expires.");
+                    moves++;
+                    if (recent != first) alternatives++;
                 }
-            return moves;
+            return (moves, alternatives);
         }
 
         private float GroundHeight(Vector3 position)
@@ -513,6 +523,7 @@ namespace Reinforce.LearningIntegration
                     rallyDetours = SumExecutors(e => e.RallyDetours),
                     combatCoverMoves = SumExecutors(e => e.CombatCoverMoves),
                     combatCoverArrivals = SumExecutors(e => e.CombatCoverArrivals),
+                    combatCoverReselections = SumExecutors(e => e.CombatCoverReselections),
                     failedPlans = SumExecutors(e => e.FailedPlans), successfulPlans = SumExecutors(e => e.SuccessfulPlans)
                 });
                 foreach (var agent in agents) agent.Running = false;

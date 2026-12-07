@@ -23,6 +23,8 @@ namespace Reinforce.LearningIntegration
         private Vector3 waypointProgress;
         private double waypointProgressAt;
         private double combatCoverUntil, nextCombatCoverSearch;
+        private Vector3? lastCombatCover;
+        private double lastCombatCoverAt;
         private Vector3[] corners = Array.Empty<Vector3>();
         private int cornerIndex;
         public bool PathFailed { get; private set; }
@@ -33,6 +35,7 @@ namespace Reinforce.LearningIntegration
         public Vector3? CombatCoverGoal { get; private set; }
         public int CombatCoverMoves { get; private set; }
         public int CombatCoverArrivals { get; private set; }
+        public int CombatCoverReselections { get; private set; }
 
         public TeamCommandExecutor(PlayerCombatIntegration source, int agentType, Bounds bounds)
         {
@@ -45,9 +48,9 @@ namespace Reinforce.LearningIntegration
         {
             planned = PathFailed = Arrived = rallyPlanned = false;
             rallyWaypoint = null;
-            CombatCoverGoal = null;
+            CombatCoverGoal = lastCombatCover = null;
             nextCombatCoverSearch = 0;
-            CombatCoverMoves = CombatCoverArrivals = 0;
+            CombatCoverMoves = CombatCoverArrivals = CombatCoverReselections = 0;
             nextPlan = 0;
             FailedPlans = SuccessfulPlans = RallyDetours = 0;
         }
@@ -125,9 +128,15 @@ namespace Reinforce.LearningIntegration
                 if (command != TeamCommand.Autonomous || time < nextCombatCoverSearch || !observedTarget.HasValue)
                     return false;
                 nextCombatCoverSearch = time + 1d;
+                double sinceLastCover = time - lastCombatCoverAt;
                 CombatCoverGoal = TeamCombatCover.Find(body.Position, observedTarget.Value, zone, filter, minimum, maximum,
-                    body.gameObject.scene);
+                    body.gameObject.scene, lastCombatCover, sinceLastCover);
                 if (!CombatCoverGoal.HasValue) return false;
+
+                if (TeamCombatCover.RevisitCost(CombatCoverGoal.Value, lastCombatCover, sinceLastCover) > 0f)
+                    CombatCoverReselections++;
+                lastCombatCover = CombatCoverGoal;
+                lastCombatCoverAt = time;
 
                 // Keep the selected position while moving out of sight of the acquired target.
                 CombatCoverMoves++;
@@ -194,15 +203,19 @@ namespace Reinforce.LearningIntegration
 
     internal static class TeamCombatCover
     {
+        internal const int Version = 2;
+        private const float RevisitRadius = 1.25f, RevisitSeconds = 12f, MaximumRevisitCost = 2f;
+
         internal static Vector3? Find(Vector3 position, Vector3 observer, ArenaMagneticZone zone,
-            NavMeshQueryFilter filter, Vector3 minimum, Vector3 maximum, Scene scene)
+            NavMeshQueryFilter filter, Vector3 minimum, Vector3 maximum, Scene scene,
+            Vector3? lastCover = null, double sinceLastCover = 0d)
         {
             if (ArenaCoverQuery.IsHidden(scene, observer, position) ||
                 !NavMesh.SamplePosition(position, out var start, 2f, filter))
                 return null;
 
             const float searchDistance = 4f, maximumPath = 6f;
-            float shortest = maximumPath;
+            float bestScore = float.PositiveInfinity;
             Vector3? best = null;
             var path = new NavMeshPath();
             for (int i = 0; i < 8; i++)
@@ -221,11 +234,21 @@ namespace Reinforce.LearningIntegration
                     if (zone.IsOutside(corners[j])) { length = float.PositiveInfinity; break; }
                     length += Vector3.Distance(corners[j - 1], corners[j]);
                 }
-                if (length >= shortest) continue;
-                shortest = length;
+                if (length >= maximumPath) continue;
+                // Compare valid paths independently of the revisit cost so a recent safe spot stays available.
+                float score = length + RevisitCost(hit.position, lastCover, sinceLastCover);
+                if (score >= bestScore) continue;
+                bestScore = score;
                 best = hit.position;
             }
             return best;
+        }
+
+        internal static float RevisitCost(Vector3 position, Vector3? lastCover, double sinceLastCover)
+        {
+            if (!lastCover.HasValue || (position - lastCover.Value).sqrMagnitude > RevisitRadius * RevisitRadius)
+                return 0f;
+            return MaximumRevisitCost * Mathf.Clamp01(1f - (float)(sinceLastCover / RevisitSeconds));
         }
     }
 

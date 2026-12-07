@@ -25,7 +25,7 @@ namespace Reinforce.LearningIntegration
         public float[] survivalSeconds;
         public int[] shots, actualHits, engagements, coverEngagements;
         public int[] commandTicks, supportCombatTransitions, failedPlans, successfulPlans;
-        public int[] rallyDetours, combatCoverMoves, combatCoverArrivals;
+        public int[] rallyDetours, combatCoverMoves, combatCoverArrivals, combatCoverReselections;
     }
 
     [DefaultExecutionOrder(-10000), DisallowMultipleComponent]
@@ -213,6 +213,7 @@ namespace Reinforce.LearningIntegration
                 coverRallyEvaluation = coverRallyEvaluation,
                 coverRallyBothTeams = coverRallyEvaluation && coverRallyBothTeams,
                 combatCoverEvaluation = combatCoverEvaluation,
+                combatCoverVersion = combatCoverEvaluation ? TeamCombatCover.Version : 0,
                 zoneConfiguration = JsonUtility.ToJson(arenas[0].zone)
             }, true));
             roundWriter = new StreamWriter(Path.Combine(records, "rounds.jsonl"), false);
@@ -265,7 +266,7 @@ namespace Reinforce.LearningIntegration
         {
             public string schema, stage, runId, worker, candidate, opponent, map, navigation, rewardVersion, zoneConfiguration;
             public bool evaluation, zonePressureEvaluation, coverRallyEvaluation, coverRallyBothTeams, combatCoverEvaluation;
-            public int seed, arenaCount, participantsPerArena, membersPerTeam, workerDecisionPeriod, mapVersion, evaluationRounds;
+            public int seed, arenaCount, participantsPerArena, membersPerTeam, workerDecisionPeriod, mapVersion, evaluationRounds, combatCoverVersion;
             public float fixedDeltaTime, upperDecisionSeconds, turnDegreesPerSecond, matchSeconds;
         }
     }

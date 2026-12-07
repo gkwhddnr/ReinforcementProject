@@ -228,10 +228,12 @@ namespace Reinforce.LearningIntegration.Editor
             if (rallyDetours == 0 || rallyDetours == 300)
                 throw new InvalidOperationException("Expected both cover detours and direct routes among the 300 evaluation spawn positions.");
             Debug.Log($"RALLY_COVER_VALIDATION_PASSED: {rallyDetours} cover detours; {300 - rallyDetours} direct routes.");
-            int combatCover = evaluator.arenas[0].ValidateCombatCover();
+            var (combatCover, alternatives) = evaluator.arenas[0].ValidateCombatCover();
             if (combatCover == 0 || combatCover == 64)
                 throw new InvalidOperationException("Expected both nearby cover and regular combat around the objective.");
-            Debug.Log($"COMBAT_COVER_VALIDATION_PASSED: {combatCover} cover routes around the objective; {64 - combatCover} ordinary combat positions.");
+            if (alternatives == 0 || alternatives == combatCover)
+                throw new InvalidOperationException("Expected the recent-cover cost to allow both reuse and alternatives.");
+            Debug.Log($"COMBAT_COVER_VALIDATION_PASSED: {combatCover} cover routes; {alternatives} changed after a recent visit; {combatCover - alternatives} kept their original spot.");
             Debug.Log($"TEAM_VALIDATION_PASSED: four scenes x 16 arenas; {layouts} six-person spawn/path layouts; one evaluation scene. No Play/inference/training.");
         }
 
