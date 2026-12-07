@@ -25,7 +25,7 @@ namespace Reinforce.LearningIntegration
         public float[] survivalSeconds;
         public int[] shots, actualHits, engagements, coverEngagements;
         public int[] commandTicks, supportCombatTransitions, failedPlans, successfulPlans;
-        public int[] rallyDetours;
+        public int[] rallyDetours, combatCoverMoves, combatCoverArrivals;
     }
 
     [DefaultExecutionOrder(-10000), DisallowMultipleComponent]
@@ -46,6 +46,8 @@ namespace Reinforce.LearningIntegration
         public bool coverRallyEvaluation;
         [Tooltip("With Cover Rally Evaluation enabled, allow both teams to use cover detours.")]
         public bool coverRallyBothTeams;
+        [Tooltip("Offline preview only: both teams may move to nearby cover after acquiring an opponent.")]
+        public bool combatCoverEvaluation;
         public int evaluationRounds = 100;
         public ModelAsset candidateModel, opponentModel;
         public TeamBaseline candidateBaseline = TeamBaseline.Rule, opponentBaseline = TeamBaseline.Rule;
@@ -80,6 +82,8 @@ namespace Reinforce.LearningIntegration
                     throw new InvalidOperationException("Zone Pressure Evaluation requires offline evaluation with Lesson=Zone.");
                 if (coverRallyEvaluation && !evaluation)
                     throw new InvalidOperationException("Cover Rally Evaluation requires offline evaluation.");
+                if (combatCoverEvaluation && !evaluation)
+                    throw new InvalidOperationException("Combat Cover Evaluation requires offline evaluation.");
                 workerSettings.Validate();
                 previousStepping = Academy.Instance.AutomaticSteppingEnabled;
                 previousBackground = Application.runInBackground;
@@ -208,6 +212,7 @@ namespace Reinforce.LearningIntegration
                 zonePressureEvaluation = zonePressureEvaluation,
                 coverRallyEvaluation = coverRallyEvaluation,
                 coverRallyBothTeams = coverRallyEvaluation && coverRallyBothTeams,
+                combatCoverEvaluation = combatCoverEvaluation,
                 zoneConfiguration = JsonUtility.ToJson(arenas[0].zone)
             }, true));
             roundWriter = new StreamWriter(Path.Combine(records, "rounds.jsonl"), false);
@@ -259,7 +264,7 @@ namespace Reinforce.LearningIntegration
         private sealed class TeamManifest
         {
             public string schema, stage, runId, worker, candidate, opponent, map, navigation, rewardVersion, zoneConfiguration;
-            public bool evaluation, zonePressureEvaluation, coverRallyEvaluation, coverRallyBothTeams;
+            public bool evaluation, zonePressureEvaluation, coverRallyEvaluation, coverRallyBothTeams, combatCoverEvaluation;
             public int seed, arenaCount, participantsPerArena, membersPerTeam, workerDecisionPeriod, mapVersion, evaluationRounds;
             public float fixedDeltaTime, upperDecisionSeconds, turnDegreesPerSecond, matchSeconds;
         }

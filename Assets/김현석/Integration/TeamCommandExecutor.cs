@@ -22,6 +22,7 @@ namespace Reinforce.LearningIntegration
         private Vector3? rallyWaypoint;
         private Vector3 waypointProgress;
         private double waypointProgressAt;
+        private double combatCoverUntil, nextCombatCoverSearch;
         private Vector3[] corners = Array.Empty<Vector3>();
         private int cornerIndex;
         public bool PathFailed { get; private set; }
@@ -29,6 +30,9 @@ namespace Reinforce.LearningIntegration
         public int FailedPlans { get; private set; }
         public int SuccessfulPlans { get; private set; }
         public int RallyDetours { get; private set; }
+        public Vector3? CombatCoverGoal { get; private set; }
+        public int CombatCoverMoves { get; private set; }
+        public int CombatCoverArrivals { get; private set; }
 
         public TeamCommandExecutor(PlayerCombatIntegration source, int agentType, Bounds bounds)
         {
@@ -41,6 +45,9 @@ namespace Reinforce.LearningIntegration
         {
             planned = PathFailed = Arrived = rallyPlanned = false;
             rallyWaypoint = null;
+            CombatCoverGoal = null;
+            nextCombatCoverSearch = 0;
+            CombatCoverMoves = CombatCoverArrivals = 0;
             nextPlan = 0;
             FailedPlans = SuccessfulPlans = RallyDetours = 0;
         }
@@ -100,6 +107,66 @@ namespace Reinforce.LearningIntegration
             Vector3 delta = Vector3.ProjectOnPlane((coverRally ? goal : destination) - body.Position, Vector3.up);
             Arrived = delta.magnitude <= arrival;
             if (Arrived) return worker;
+            return FollowPath();
+        }
+
+        public bool TryCombatCover(TeamCommand command, DecisionAction worker, Vector3? observedTarget, ArenaMagneticZone zone,
+            double time, out DecisionAction action)
+        {
+            action = worker;
+            if (command == TeamCommand.Retreat || zone.IsOutside(body.Position))
+            {
+                if (CombatCoverGoal.HasValue) StopCombatCover();
+                return false;
+            }
+
+            if (!CombatCoverGoal.HasValue)
+            {
+                if (command != TeamCommand.Autonomous || time < nextCombatCoverSearch || !observedTarget.HasValue)
+                    return false;
+                nextCombatCoverSearch = time + 1d;
+                CombatCoverGoal = TeamCombatCover.Find(body.Position, observedTarget.Value, zone, filter, minimum, maximum,
+                    body.gameObject.scene);
+                if (!CombatCoverGoal.HasValue) return false;
+
+                // Keep the selected position while moving out of sight of the acquired target.
+                CombatCoverMoves++;
+                combatCoverUntil = time + 3d;
+                nextCombatCoverSearch = time + 6d;
+                rallyPlanned = planned = Arrived = false;
+                rallyWaypoint = null;
+            }
+
+            Vector3 goal = CombatCoverGoal.Value;
+            bool reached = FlatDistanceSquared(body.Position, goal) <= 0.75f * 0.75f;
+            if (reached || time >= combatCoverUntil || zone.IsOutside(goal))
+            {
+                if (reached) CombatCoverArrivals++;
+                StopCombatCover();
+                return true;
+            }
+
+            if (!planned || time >= nextPlan)
+            {
+                Plan(goal, time);
+                if (PathFailed || Array.Exists(corners, zone.IsOutside))
+                {
+                    StopCombatCover();
+                    return true;
+                }
+            }
+            action = FollowPath();
+            return true;
+        }
+
+        private void StopCombatCover()
+        {
+            CombatCoverGoal = null;
+            planned = Arrived = false;
+        }
+
+        private DecisionAction FollowPath()
+        {
             while (cornerIndex < corners.Length && Vector3.ProjectOnPlane(corners[cornerIndex] - body.Position, Vector3.up).magnitude <= 0.3f)
                 cornerIndex++;
             Vector3 target = cornerIndex < corners.Length ? corners[cornerIndex] : destination;
@@ -123,6 +190,43 @@ namespace Reinforce.LearningIntegration
 
         private static float FlatDistanceSquared(Vector3 first, Vector3 second) =>
             Vector3.ProjectOnPlane(first - second, Vector3.up).sqrMagnitude;
+    }
+
+    internal static class TeamCombatCover
+    {
+        internal static Vector3? Find(Vector3 position, Vector3 observer, ArenaMagneticZone zone,
+            NavMeshQueryFilter filter, Vector3 minimum, Vector3 maximum, Scene scene)
+        {
+            if (ArenaCoverQuery.IsHidden(scene, observer, position) ||
+                !NavMesh.SamplePosition(position, out var start, 2f, filter))
+                return null;
+
+            const float searchDistance = 4f, maximumPath = 6f;
+            float shortest = maximumPath;
+            Vector3? best = null;
+            var path = new NavMeshPath();
+            for (int i = 0; i < 8; i++)
+            {
+                float angle = i * Mathf.PI / 4f;
+                Vector3 sample = position + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * searchDistance;
+                if (!NavMesh.SamplePosition(sample, out var hit, 1.5f, filter) ||
+                    !TeamRallyRoute.Inside(hit.position, minimum, maximum) || zone.IsOutside(hit.position) ||
+                    !ArenaCoverQuery.IsHidden(scene, observer, hit.position) ||
+                    !TeamRallyRoute.TryPath(start.position, hit.position, filter, minimum, maximum, path, out var corners))
+                    continue;
+
+                float length = 0f;
+                for (int j = 1; j < corners.Length; j++)
+                {
+                    if (zone.IsOutside(corners[j])) { length = float.PositiveInfinity; break; }
+                    length += Vector3.Distance(corners[j - 1], corners[j]);
+                }
+                if (length >= shortest) continue;
+                shortest = length;
+                best = hit.position;
+            }
+            return best;
+        }
     }
 
     internal static class TeamRallyRoute

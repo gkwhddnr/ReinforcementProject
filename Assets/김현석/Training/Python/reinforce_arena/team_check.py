@@ -135,7 +135,7 @@ def check(directory, baseline_directory=None):
                       "matchSeconds", "navigation", "rewardVersion", "zoneConfiguration", "zonePressureEvaluation")
             if (any(other.get(key) != manifest.get(key) for key in fields)
                     or any(other.get(key, False) != manifest.get(key, False)
-                           for key in ("coverRallyEvaluation", "coverRallyBothTeams"))
+                           for key in ("coverRallyEvaluation", "coverRallyBothTeams", "combatCoverEvaluation"))
                     or any(_identity(other[key]) != _identity(manifest[key]) for key in ("worker", "opponent"))):
                 raise ValueError("Baseline must use the same worker, opponent, stage, seed, map and settings")
             if _identity(other["candidate"]) == _identity(manifest["candidate"]):

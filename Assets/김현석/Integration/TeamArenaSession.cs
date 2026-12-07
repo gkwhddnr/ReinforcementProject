@@ -40,6 +40,7 @@ namespace Reinforce.LearningIntegration
         private readonly bool[] startedInside = new bool[6], zoneDeaths = new bool[6];
         private readonly float[] firstEntry = new float[6];
         private readonly bool[] rallyInTransit = new bool[6];
+        private readonly Vector3?[] combatCoverTargets = new Vector3?[6];
         private readonly float[] rallyTransitSeconds = new float[2], rallyTransitDamage = new float[2];
         private readonly float[] survival = new float[6];
         private readonly int[] shotCounts = new int[6], hitCounts = new int[6];
@@ -332,6 +333,26 @@ namespace Reinforce.LearningIntegration
             return detours;
         }
 
+        public int ValidateCombatCover()
+        {
+            var arenaBounds = environment.TerrainCollider.bounds;
+            var query = new NavMeshQueryFilter { agentTypeID = surface.agentTypeID, areaMask = NavMesh.AllAreas };
+            zone.ResetZone();
+            int moves = 0;
+            for (int radius = 8; radius <= 32; radius += 8)
+                for (int i = 0; i < 16; i++)
+                {
+                    float angle = i * Mathf.PI / 8f;
+                    Vector3 sample = flag.position + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius;
+                    sample.y = GroundHeight(sample);
+                    if (NavMesh.SamplePosition(sample, out var start, 1.5f, query) &&
+                        TeamCombatCover.Find(start.position, flag.position + Vector3.up * 1.55f, zone, query,
+                            arenaBounds.min, arenaBounds.max, gameObject.scene).HasValue)
+                        moves++;
+                }
+            return moves;
+        }
+
         private float GroundHeight(Vector3 position)
         {
             var terrain = environment.TerrainCollider;
@@ -359,6 +380,9 @@ namespace Reinforce.LearningIntegration
         public void Move()
         {
             if (!running) return;
+            if (world.combatCoverEvaluation)
+                for (int i = 0; i < combatCoverTargets.Length; i++)
+                    combatCoverTargets[i] = HasLiveTarget(i) ? bodies[i].TargetAimPoint : null;
             for (int i = 0; i < 6; i++)
             {
                 if (!bodies[i].Actor.Alive) continue;
@@ -381,13 +405,33 @@ namespace Reinforce.LearningIntegration
                     arrival = 2f;
                 }
                 int team = i / 3;
-                DecisionAction action = executors[i].Execute(command, workers[i].Action, goal, arrival, elapsed,
-                    world.UsesCoverRally(team == candidateTeam));
-                rallyInTransit[i] = command == TeamCommand.Rally && !executors[i].Arrived;
+                var executor = executors[i];
+                DecisionAction worker = workers[i].Action;
+                DecisionAction action;
+                if (world.combatCoverEvaluation &&
+                    executor.TryCombatCover(command, worker, combatCoverTargets[i], zone, elapsed, out action))
+                    command = TeamCommand.Autonomous;
+                else
+                    action = executor.Execute(command, worker, goal, arrival, elapsed, world.UsesCoverRally(team == candidateTeam));
+                rallyInTransit[i] = command == TeamCommand.Rally && !executor.Arrived;
                 if (rallyInTransit[i]) rallyTransitSeconds[team] += Time.fixedDeltaTime;
                 bridges[i].ApplyAction(action); bridges[i].StepMovement();
                 commands[team * 5 + (int)command]++;
             }
+        }
+
+        private void OnDrawGizmos()
+        {
+            if (!running || !world || !world.combatCoverEvaluation) return;
+            Color previous = Gizmos.color;
+            Gizmos.color = Color.cyan;
+            for (int i = 0; i < executors.Length; i++)
+            {
+                if (executors[i].CombatCoverGoal is not Vector3 goal || !bodies[i].Actor.Alive) continue;
+                Gizmos.DrawLine(bodies[i].Position + Vector3.up * 0.15f, goal + Vector3.up * 0.15f);
+                Gizmos.DrawWireSphere(goal + Vector3.up * 0.25f, 0.4f);
+            }
+            Gizmos.color = previous;
         }
 
         public void CompleteStep()
@@ -466,9 +510,10 @@ namespace Reinforce.LearningIntegration
                     engagements = PairTotals(false), coverEngagements = PairTotals(true),
                     commandTicks = (int[])commands.Clone(), supportCombatTransitions = (int[])supportCombatTransitions.Clone(),
                     rallyTransitSeconds = (float[])rallyTransitSeconds.Clone(), rallyTransitDamage = (float[])rallyTransitDamage.Clone(),
-                    rallyDetours = new[] { executors[0].RallyDetours + executors[1].RallyDetours + executors[2].RallyDetours,
-                        executors[3].RallyDetours + executors[4].RallyDetours + executors[5].RallyDetours },
-                    failedPlans = SumPlans(true), successfulPlans = SumPlans(false)
+                    rallyDetours = SumExecutors(e => e.RallyDetours),
+                    combatCoverMoves = SumExecutors(e => e.CombatCoverMoves),
+                    combatCoverArrivals = SumExecutors(e => e.CombatCoverArrivals),
+                    failedPlans = SumExecutors(e => e.FailedPlans), successfulPlans = SumExecutors(e => e.SuccessfulPlans)
                 });
                 foreach (var agent in agents) agent.Running = false;
                 foreach (var worker in workers) worker.Running = false;
@@ -484,10 +529,10 @@ namespace Reinforce.LearningIntegration
                 }
         }
 
-        private int[] SumPlans(bool failed)
+        private int[] SumExecutors(Func<TeamCommandExecutor, int> select)
         {
             var result = new int[2];
-            for (int i = 0; i < 6; i++) result[i / 3] += failed ? executors[i].FailedPlans : executors[i].SuccessfulPlans;
+            for (int i = 0; i < 6; i++) result[i / 3] += select(executors[i]);
             return result;
         }
 

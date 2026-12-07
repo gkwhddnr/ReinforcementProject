@@ -213,6 +213,12 @@ Combat은 baseline 없이 기본 연결 기준을 검사할 수 있다. 이후 �
 
 두 경로를 같은 시드끼리 비교한다. `rallyDetours`는 경유 경로 선택 횟수, `rallyTransitDamage`는 집결 중 상대에게 받은 피해, `rallyTransitSeconds`는 집결 이동 시간이다. 모두 팀별 값이며 `candidateTeam` 인덱스를 사용한다. 중앙 도달률과 최초 도달 시간은 `startedInside`와 `firstEntrySeconds`, 안정성은 승패와 경로 실패율로 확인한다. 경유 옵션이 다른 평가는 일반 모델 진급 검사에서 구분된다.
 
+### 교전 중 엄폐 미리보기
+
+`Team_00_Evaluation`에서 양쪽 모델에 팀 Zone 002의 `SquadTactics.onnx`를 지정한다. `Lesson=Zone`, `Evaluation=켬`, `Zone Pressure Evaluation=끔`을 유지하고 `Cover Rally Evaluation`과 `Cover Rally Both Teams`를 끈다. `Combat Cover Evaluation`을 켜고 일반 Play를 누르면 경기 속도로 볼 수 있다. Scene 뷰에서 Gizmos를 켜면 이동 중인 유닛과 목표 엄폐 지점이 하늘색 선으로 표시된다.
+
+교전 중 적을 탐지한 유닛이 가까운 방해물로 시선이 차단되는 짧은 NavMesh 경로를 찾으면 양 팀 모두 엄폐로 이동할 수 있다. 도착, 경로 실패, 시간 초과, 자기장 위험 시 전투 PPO로 제어를 돌려준다. 엄폐 이동 시작과 도착 횟수는 경기 로그의 팀별 `combatCoverMoves`, `combatCoverArrivals`에 기록된다. 성능 비교는 이 옵션만 끄거나 켠 같은 모델·시드·배치의 평가로 한다.
+
 ## 관측·행동·보상 계약
 
 상위 스키마는 `team-v1-65-5-zone-worker21`이다. X/Z 위치는 캐릭터 기준이며 256m로 나눠 [-1,1]로 제한한다. 아군 슬롯은 자기 팀 내 다음 두 멤버를 순환 순서로 고정한다.
