@@ -131,4 +131,56 @@ namespace Reinforce.Training
             return elapsed + 0.00001d >= NavigationTimeLimit ? DuelOutcome.SecondWins : DuelOutcome.None;
         }
     }
+
+    public sealed class TeamCaptureControl
+    {
+        public const float HoldSeconds = CapturePointRound.HoldLimit / CapturePointRound.HoldPerSecond;
+        public const int WinningScore = 100;
+        private const double TimeTolerance = 0.00001d;
+        private double heldSeconds;
+        private double scoreA, scoreB;
+
+        public int OwnerTeam { get; private set; }
+        public int CapturingTeam { get; private set; }
+        public bool Contested { get; private set; }
+        public double SecondsRemaining => Math.Max(0d, HoldSeconds - heldSeconds);
+        public int PointsA => WholePoints(scoreA);
+        public int PointsB => WholePoints(scoreB);
+        public TeamOutcome ScoreOutcome => PointsA == WinningScore ? TeamOutcome.FirstWins :
+            PointsB == WinningScore ? TeamOutcome.SecondWins : TeamOutcome.Running;
+
+        public void Reset()
+        {
+            OwnerTeam = CapturingTeam = 0;
+            Contested = false;
+            scoreA = scoreB = 0d;
+            heldSeconds = 0d;
+        }
+
+        public void Step(bool teamAInside, bool teamBInside, float dt)
+        {
+            if (!float.IsFinite(dt) || dt <= 0f) throw new ArgumentOutOfRangeException(nameof(dt));
+            if (ScoreOutcome != TeamOutcome.Running) return;
+            if (OwnerTeam == 1) scoreA += dt;
+            else if (OwnerTeam == 2) scoreB += dt;
+            if (ScoreOutcome != TeamOutcome.Running) return;
+
+            Contested = teamAInside && teamBInside;
+            if (Contested) return;
+
+            int soleTeam = teamAInside ? 1 : teamBInside ? 2 : 0;
+            int nextTeam = soleTeam == OwnerTeam ? 0 : soleTeam;
+            if (nextTeam != CapturingTeam) heldSeconds = 0d;
+            CapturingTeam = nextTeam;
+            if (CapturingTeam == 0) return;
+
+            heldSeconds += dt;
+            if (SecondsRemaining > TimeTolerance) return;
+            OwnerTeam = CapturingTeam;
+            CapturingTeam = 0;
+            heldSeconds = 0d;
+        }
+
+        private static int WholePoints(double time) => (int)Math.Min(WinningScore, Math.Floor(time + TimeTolerance));
+    }
 }

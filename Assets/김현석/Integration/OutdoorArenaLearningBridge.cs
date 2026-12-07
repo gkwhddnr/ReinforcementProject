@@ -68,13 +68,13 @@ namespace Reinforce.LearningIntegration
 
         public override void ApplyAction(DecisionAction value) => action = value;
 
-        public void StepMovement()
+        public void StepMovement(int? turnOverride = null)
         {
             combatant.Movement.StepLearningInput(new MovementInputData
             {
                 MoveVector = action.Move, IsSprint = action.Sprint, IsCrouch = action.Crouch,
                 IsFire = action.Fire, LookDirection = combatant.transform.forward
-            }, action.Turn, settings.turnDegreesPerSecond);
+            }, turnOverride ?? action.Turn, settings.turnDegreesPerSecond);
         }
 
         public override void ResetForEpisode(int episodeId)

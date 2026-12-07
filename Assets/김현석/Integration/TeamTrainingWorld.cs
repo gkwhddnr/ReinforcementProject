@@ -51,12 +51,14 @@ namespace Reinforce.LearningIntegration
         public int evaluationRounds = 100;
         public ModelAsset candidateModel, opponentModel;
         public TeamBaseline candidateBaseline = TeamBaseline.Rule, opponentBaseline = TeamBaseline.Rule;
+        public TeamDemoPresentation demo;
         [HideInInspector] public string workerIdentity, candidateIdentity, opponentIdentity;
         private bool ready, previousStepping, previousBackground, resetRequested, ownsAcademy;
         private string records;
         private StreamWriter roundWriter;
         private int completed;
         public string Failure { get; private set; }
+        public bool IsDemo => demo != null;
 
         public bool UsesCoverRally(bool isCandidate) =>
             evaluation && coverRallyEvaluation && (isCandidate || coverRallyBothTeams);
@@ -76,7 +78,9 @@ namespace Reinforce.LearningIntegration
                     throw new InvalidOperationException("Exactly one TeamTrainingWorld must own this Academy; remove duel sessions.");
                 if (!workerSettings || !workerModel || arenas == null || arenas.Length != (evaluation ? 1 : 16))
                     throw new InvalidOperationException("Assign the frozen Zone model, settings and exactly 16 training arenas (one for evaluation).");
-                if (evaluationRounds < 2 || evaluationRounds % 2 != 0)
+                if (IsDemo && (!evaluation || !candidateModel || !opponentModel))
+                    throw new InvalidOperationException("The demo needs offline evaluation and a model for each team.");
+                if (!IsDemo && (evaluationRounds < 2 || evaluationRounds % 2 != 0))
                     throw new InvalidOperationException("Evaluation needs an even number of rounds for paired side swaps.");
                 if (zonePressureEvaluation && (!evaluation || lesson != TeamLesson.Zone))
                     throw new InvalidOperationException("Zone Pressure Evaluation requires offline evaluation with Lesson=Zone.");
@@ -120,19 +124,21 @@ namespace Reinforce.LearningIntegration
                         { terrain.drawHeightmap = false; terrain.drawTreesAndFoliage = false; }
                     }
                 }
-                WriteManifest();
+                if (!IsDemo) WriteManifest();
                 Academy.Instance.EnvironmentStep();
                 resetRequested = false;
                 foreach (var arena in arenas) arena.BeginIfNeeded();
+                if (IsDemo) demo.Bind(arenas[0]);
                 ready = true;
-                Debug.Log($"Team tactics ready: {arenas.Length} arenas, {arenas.Length * 6} characters, 3v3, stage {lesson}. Records: {records}");
+                Debug.Log(IsDemo ? "Outdoor Arena 3v3 demo ready." :
+                    $"Team tactics ready: {arenas.Length} arenas, {arenas.Length * 6} characters, 3v3, stage {lesson}. Records: {records}");
             }
             catch (Exception error) { Fail(error); }
         }
 
         private void FixedUpdate()
         {
-            if (!ready) return;
+            if (!ready || (IsDemo && demo.ShowingResult)) return;
             try
             {
                 foreach (var arena in arenas) { arena.BeginIfNeeded(); arena.PrepareDecisions(); }
@@ -159,7 +165,7 @@ namespace Reinforce.LearningIntegration
                 foreach (var arena in arenas) arena.Move();
                 Physics.SyncTransforms();
                 foreach (var arena in arenas) arena.CompleteStep();
-                if (evaluation && arenas.All(a => a.CompletedRounds >= evaluationRounds))
+                if (evaluation && !IsDemo && arenas.All(a => a.CompletedRounds >= evaluationRounds))
                 {
                     ready = false; roundWriter?.Flush();
                     Debug.Log($"Team evaluation completed: {completed} rounds. {records}");
@@ -175,6 +181,11 @@ namespace Reinforce.LearningIntegration
 
         public void Record(TeamRoundRecord result)
         {
+            if (IsDemo)
+            {
+                demo.ShowResult(result);
+                return;
+            }
             roundWriter.WriteLine(JsonUtility.ToJson(result));
             roundWriter.Flush(); completed++;
         }
@@ -256,6 +267,7 @@ namespace Reinforce.LearningIntegration
 
         private void OnGUI()
         {
+            if (IsDemo && Failure == null) return;
             GUI.Label(new Rect(15, 15, 900, 70), Failure == null
                 ? $"3v3 MA-POCA | {lesson} | Arenas: {arenas?.Length ?? 0} | Completed: {completed}\nFrozen worker: Zone PPO | Upper decisions: 0.5 simulation seconds"
                 : "Team training stopped: " + Failure);

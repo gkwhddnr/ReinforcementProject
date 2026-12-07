@@ -6,6 +6,83 @@ namespace Reinforce.Training.Tests
     public sealed class CapturePointTests
     {
         [Test]
+        public void TeamCapturePausesDuringContestAndOwnerStaysUntilTakeover()
+        {
+            var capture = new TeamCaptureControl();
+            capture.Step(true, false, 8f);
+            capture.Step(true, true, 30f);
+            Assert.IsTrue(capture.Contested);
+            Assert.AreEqual(1, capture.CapturingTeam);
+            Assert.AreEqual(12d, capture.SecondsRemaining);
+
+            capture.Step(true, false, 12f);
+            Assert.AreEqual(1, capture.OwnerTeam);
+            Assert.AreEqual(0, capture.CapturingTeam);
+            capture.Step(false, false, 1f);
+            capture.Step(false, true, 19f);
+            Assert.AreEqual(1, capture.OwnerTeam);
+            Assert.AreEqual(2, capture.CapturingTeam);
+            capture.Step(false, true, 1f);
+            Assert.AreEqual(2, capture.OwnerTeam);
+        }
+
+        [Test]
+        public void TeamCaptureDiscardsAbandonedProgressAndResetsBetweenRounds()
+        {
+            var capture = new TeamCaptureControl();
+            capture.Step(true, false, 10f);
+            capture.Step(false, true, 1f);
+            Assert.AreEqual(19d, capture.SecondsRemaining);
+            capture.Step(false, false, 1f);
+            Assert.AreEqual(0, capture.CapturingTeam);
+            Assert.AreEqual(20d, capture.SecondsRemaining);
+
+            capture.Step(true, false, 20f);
+            capture.Step(true, true, 1f);
+            capture.Reset();
+            Assert.AreEqual(0, capture.OwnerTeam);
+            Assert.AreEqual(0, capture.CapturingTeam);
+            Assert.AreEqual(20d, capture.SecondsRemaining);
+            Assert.IsFalse(capture.Contested);
+        }
+
+        [Test]
+        public void TeamCaptureAwardsOnePointPerSecondAndWinsAtExactlyOneHundred()
+        {
+            var capture = new TeamCaptureControl();
+            capture.Step(true, false, 20f);
+            Assert.AreEqual(0, capture.PointsA);
+            for (int i = 0; i < 4999; i++) capture.Step(false, false, 0.02f);
+            Assert.AreEqual(99, capture.PointsA);
+            Assert.AreEqual(TeamOutcome.Running, capture.ScoreOutcome);
+            capture.Step(true, true, 0.02f);
+            Assert.AreEqual(100, capture.PointsA);
+            Assert.AreEqual(TeamOutcome.FirstWins, capture.ScoreOutcome);
+            capture.Step(false, true, 30f);
+            Assert.AreEqual(0, capture.PointsB);
+
+            capture.Reset();
+            Assert.AreEqual(0, capture.PointsA);
+            Assert.AreEqual(TeamOutcome.Running, capture.ScoreOutcome);
+        }
+
+        [Test]
+        public void TeamCaptureContinuesScoringForTheOwnerUntilTakeover()
+        {
+            var capture = new TeamCaptureControl();
+            capture.Step(true, false, 20f);
+            capture.Step(true, true, 7f);
+            capture.Step(false, true, 20f);
+            Assert.AreEqual(27, capture.PointsA);
+            Assert.AreEqual(0, capture.PointsB);
+            Assert.AreEqual(2, capture.OwnerTeam);
+            capture.Step(false, false, 100f);
+            Assert.AreEqual(27, capture.PointsA);
+            Assert.AreEqual(100, capture.PointsB);
+            Assert.AreEqual(TeamOutcome.SecondWins, capture.ScoreOutcome);
+        }
+
+        [Test]
         public void ApproachAndReentryCannotFarmRewardAndTotalIsCapped()
         {
             var round = new CapturePointRound(50f, 60f);

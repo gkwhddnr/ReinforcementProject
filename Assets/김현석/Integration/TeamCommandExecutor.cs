@@ -11,7 +11,9 @@ namespace Reinforce.LearningIntegration
 {
     public sealed class TeamCommandExecutor
     {
+        private const double DemoTurnReversalDelay = 0.30d;
         private readonly PlayerCombatIntegration body;
+        private readonly bool demo;
         private readonly NavMeshQueryFilter filter;
         private readonly NavMeshPath path = new NavMeshPath();
         private readonly Vector3 minimum, maximum;
@@ -25,6 +27,12 @@ namespace Reinforce.LearningIntegration
         private double combatCoverUntil, nextCombatCoverSearch;
         private Vector3? lastCombatCover;
         private double lastCombatCoverAt;
+        private Vector3? lastObservedTarget;
+        private double lastObservedAt, nextFlankSearch;
+        private double? blockedSince;
+        private int previousDemoTurn;
+        private double lastDemoTurnRequestAt;
+        private double? reverseRequestedAt;
         private Vector3[] corners = Array.Empty<Vector3>();
         private int cornerIndex;
         public bool PathFailed { get; private set; }
@@ -33,13 +41,16 @@ namespace Reinforce.LearningIntegration
         public int SuccessfulPlans { get; private set; }
         public int RallyDetours { get; private set; }
         public Vector3? CombatCoverGoal { get; private set; }
+        public bool IsFlanking { get; private set; }
+        public int? CombatTurn { get; private set; }
         public int CombatCoverMoves { get; private set; }
         public int CombatCoverArrivals { get; private set; }
         public int CombatCoverReselections { get; private set; }
 
-        public TeamCommandExecutor(PlayerCombatIntegration source, int agentType, Bounds bounds)
+        public TeamCommandExecutor(PlayerCombatIntegration source, int agentType, Bounds bounds, bool demo)
         {
             body = source;
+            this.demo = demo;
             filter = new NavMeshQueryFilter { agentTypeID = agentType, areaMask = NavMesh.AllAreas };
             minimum = bounds.min; maximum = bounds.max;
         }
@@ -49,6 +60,14 @@ namespace Reinforce.LearningIntegration
             planned = PathFailed = Arrived = rallyPlanned = false;
             rallyWaypoint = null;
             CombatCoverGoal = lastCombatCover = null;
+            lastObservedTarget = null;
+            blockedSince = null;
+            nextFlankSearch = 0;
+            IsFlanking = false;
+            CombatTurn = null;
+            previousDemoTurn = 0;
+            lastDemoTurnRequestAt = 0d;
+            reverseRequestedAt = null;
             nextCombatCoverSearch = 0;
             CombatCoverMoves = CombatCoverArrivals = CombatCoverReselections = 0;
             nextPlan = 0;
@@ -113,11 +132,24 @@ namespace Reinforce.LearningIntegration
             return FollowPath();
         }
 
-        public bool TryCombatCover(TeamCommand command, DecisionAction worker, Vector3? observedTarget, ArenaMagneticZone zone,
-            double time, out DecisionAction action)
+        public bool TryCombatManeuver(TeamCommand command, DecisionAction worker, Vector3? observedTarget, ArenaMagneticZone zone,
+            double time, bool allowCoverMoves, bool allowFlank, out DecisionAction action)
         {
             action = worker;
-            if (command == TeamCommand.Retreat || zone.IsOutside(body.Position))
+            CombatTurn = null;
+            bool retreating = command == TeamCommand.Retreat || zone.IsOutside(body.Position);
+            bool clearContact = demo && !retreating && observedTarget.HasValue && HasClearContact(observedTarget.Value, time);
+            bool closeContact = clearContact && (observedTarget.Value - body.MuzzlePosition).sqrMagnitude <= 15f * 15f;
+            if (demo)
+            {
+                if (observedTarget.HasValue) { lastObservedTarget = observedTarget; lastObservedAt = time; }
+                if (retreating || clearContact || time - lastObservedAt > 8d) blockedSince = null;
+                else if (lastObservedTarget.HasValue) blockedSince ??= time;
+                if (clearContact) CombatTurn = TurnToward(observedTarget.Value);
+            }
+
+            if (retreating || closeContact || (IsFlanking && clearContact) ||
+                (CombatCoverGoal.HasValue && !IsFlanking && !allowCoverMoves))
             {
                 if (CombatCoverGoal.HasValue) StopCombatCover();
                 return false;
@@ -125,22 +157,29 @@ namespace Reinforce.LearningIntegration
 
             if (!CombatCoverGoal.HasValue)
             {
-                if (command != TeamCommand.Autonomous || time < nextCombatCoverSearch || !observedTarget.HasValue)
-                    return false;
-                nextCombatCoverSearch = time + 1d;
-                double sinceLastCover = time - lastCombatCoverAt;
-                CombatCoverGoal = TeamCombatCover.Find(body.Position, observedTarget.Value, zone, filter, minimum, maximum,
-                    body.gameObject.scene, lastCombatCover, sinceLastCover);
-                if (!CombatCoverGoal.HasValue) return false;
-
-                if (TeamCombatCover.RevisitCost(CombatCoverGoal.Value, lastCombatCover, sinceLastCover) > 0f)
-                    CombatCoverReselections++;
-                lastCombatCover = CombatCoverGoal;
-                lastCombatCoverAt = time;
-
+                if (demo && allowFlank && blockedSince.HasValue && time - blockedSince.Value >= 2.5d && time >= nextFlankSearch)
+                {
+                    CombatCoverGoal = FindFlankGoal(lastObservedTarget.Value, zone);
+                    IsFlanking = CombatCoverGoal.HasValue;
+                    nextFlankSearch = time + (IsFlanking ? 10d : 1d);
+                }
+                if (!IsFlanking)
+                {
+                    if (!allowCoverMoves || command != TeamCommand.Autonomous || time < nextCombatCoverSearch || !observedTarget.HasValue)
+                        return false;
+                    nextCombatCoverSearch = time + 1d;
+                    double sinceLastCover = time - lastCombatCoverAt;
+                    CombatCoverGoal = TeamCombatCover.Find(body.Position, observedTarget.Value, zone, filter, minimum, maximum,
+                        body.gameObject.scene, lastCombatCover, sinceLastCover);
+                    if (!CombatCoverGoal.HasValue) return false;
+                    if (TeamCombatCover.RevisitCost(CombatCoverGoal.Value, lastCombatCover, sinceLastCover) > 0f)
+                        CombatCoverReselections++;
+                    lastCombatCover = CombatCoverGoal;
+                    lastCombatCoverAt = time;
+                    CombatCoverMoves++;
+                }
                 // Keep the selected position while moving out of sight of the acquired target.
-                CombatCoverMoves++;
-                combatCoverUntil = time + 3d;
+                combatCoverUntil = time + (IsFlanking ? 6d : 3d);
                 nextCombatCoverSearch = time + 6d;
                 rallyPlanned = planned = Arrived = false;
                 rallyWaypoint = null;
@@ -150,12 +189,13 @@ namespace Reinforce.LearningIntegration
             bool reached = FlatDistanceSquared(body.Position, goal) <= 0.75f * 0.75f;
             if (reached || time >= combatCoverUntil || zone.IsOutside(goal))
             {
-                if (reached) CombatCoverArrivals++;
+                if (reached && !IsFlanking) CombatCoverArrivals++;
                 StopCombatCover();
                 return true;
             }
 
-            if (!planned || time >= nextPlan)
+            // Replanning a fixed route can send a demo actor back to a corner it already passed.
+            if (!planned || (!demo && time >= nextPlan))
             {
                 Plan(goal, time);
                 if (PathFailed || Array.Exists(corners, zone.IsOutside))
@@ -164,13 +204,96 @@ namespace Reinforce.LearningIntegration
                     return true;
                 }
             }
+            if (demo && RemainingPathLeavesZone(zone))
+            {
+                StopCombatCover();
+                return true;
+            }
+            CombatTurn = null;
             action = FollowPath();
             return true;
+        }
+
+        internal int ResolveDemoTurn(int requestedTurn, double time)
+        {
+            if (CombatTurn.HasValue)
+            {
+                previousDemoTurn = CombatTurn.Value;
+                CombatTurn = null;
+                lastDemoTurnRequestAt = time;
+                reverseRequestedAt = null;
+                return previousDemoTurn;
+            }
+
+            if (time - lastDemoTurnRequestAt >= DemoTurnReversalDelay) previousDemoTurn = 0;
+            if (requestedTurn != 0)
+            {
+                lastDemoTurnRequestAt = time;
+                if (previousDemoTurn != 0 && requestedTurn != previousDemoTurn)
+                {
+                    reverseRequestedAt ??= time;
+                    if (time - reverseRequestedAt.Value + 0.00001d < DemoTurnReversalDelay) return 0;
+                }
+                previousDemoTurn = requestedTurn;
+            }
+            reverseRequestedAt = null;
+            return requestedTurn;
+        }
+
+        private bool RemainingPathLeavesZone(ArenaMagneticZone zone)
+        {
+            for (int i = cornerIndex; i < corners.Length; i++)
+                if (zone.IsOutside(corners[i])) return true;
+            return false;
+        }
+
+        private bool HasClearContact(Vector3 observedTarget, double time)
+        {
+            var shot = body.Weapon.QueryShotLine(observedTarget, time);
+            return shot.Valid && !shot.OutOfRange && !shot.MountBlocked && body.Weapon.Target && shot.Contact.Actor == body.Weapon.Target;
+        }
+
+        private int TurnToward(Vector3 target)
+        {
+            Vector3 direction = Vector3.ProjectOnPlane(target - body.Position, Vector3.up);
+            float angle = Vector3.SignedAngle(body.transform.forward, direction, Vector3.up);
+            return TurnSign(angle);
+        }
+
+        private Vector3? FindFlankGoal(Vector3 lastSeen, ArenaMagneticZone zone)
+        {
+            var scene = body.gameObject.scene;
+            Vector3 toward = Vector3.ProjectOnPlane(lastSeen - body.Position, Vector3.up);
+            if (toward.sqrMagnitude < 5f * 5f || toward.sqrMagnitude > 40f * 40f ||
+                !ArenaCoverQuery.TryGetOccluder(scene, body.MuzzlePosition, lastSeen, out _, out _) ||
+                !NavMesh.SamplePosition(body.Position, out var start, 2f, filter)) return null;
+
+            Vector3 forward = toward.normalized;
+            Vector3 lateral = Vector3.Cross(Vector3.up, forward);
+            Vector3? best = null;
+            float bestLength = 16f;
+            var candidatePath = new NavMeshPath();
+            for (int distance = 5; distance <= 9; distance += 4)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector3 desired = start.position + lateral * (distance * side) + forward * 2f;
+                    if (!NavMesh.SamplePosition(desired, out var end, 2.5f, filter) || zone.IsOutside(end.position) ||
+                        ArenaCoverQuery.TryGetOccluder(scene, end.position + Vector3.up * 1.24f, lastSeen, out _, out _) ||
+                        !TeamRallyRoute.TryPath(start.position, end.position, filter, minimum, maximum, candidatePath, out var route) ||
+                        Array.Exists(route, zone.IsOutside)) continue;
+                    float length = 0f;
+                    for (int i = 1; i < route.Length; i++) length += Vector3.Distance(route[i - 1], route[i]);
+                    if (length >= bestLength) continue;
+                    bestLength = length;
+                    best = end.position;
+                }
+            return best;
         }
 
         private void StopCombatCover()
         {
             CombatCoverGoal = null;
+            IsFlanking = false;
             planned = Arrived = false;
         }
 
@@ -181,8 +304,15 @@ namespace Reinforce.LearningIntegration
             Vector3 target = cornerIndex < corners.Length ? corners[cornerIndex] : destination;
             Vector3 direction = Vector3.ProjectOnPlane(target - body.Position, Vector3.up);
             float angle = Vector3.SignedAngle(body.transform.forward, direction, Vector3.up);
-            int turn = angle < -3f ? 1 : angle > 3f ? 2 : 0;
+            int sign = TurnSign(angle);
+            int turn = sign < 0 ? 1 : sign > 0 ? 2 : 0;
             return new DecisionAction(Mathf.Abs(angle) < 10f ? 1 : 0, turn, 0, 0);
+        }
+
+        private int TurnSign(float angle)
+        {
+            float deadZone = demo ? 5f : 3f;
+            return angle < -deadZone ? -1 : angle > deadZone ? 1 : 0;
         }
 
         private void Plan(Vector3 goal, double time)

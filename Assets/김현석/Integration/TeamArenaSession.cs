@@ -26,6 +26,7 @@ namespace Reinforce.LearningIntegration
         public Vector3[] trainingSpawns, evaluationSpawns, combatSpawns, combatEvaluationSpawns;
         private TeamTrainingWorld world;
         private LearningSettings settings;
+        private Vector3[] demoSpawns;
         private readonly PlayerCombatIntegration[] bodies = new PlayerCombatIntegration[6];
         private readonly TeamFrozenWorker[] workers = new TeamFrozenWorker[6];
         private readonly TeamTacticsAgent[] agents = new TeamTacticsAgent[6];
@@ -59,8 +60,10 @@ namespace Reinforce.LearningIntegration
         private double elapsed;
         private bool initialized, running, disposed;
         public double Elapsed => elapsed;
+        internal int RoundNumber => episode;
         public int CompletedRounds { get; private set; }
         public int ArenaIndex => arenaIndex;
+        public TeamCaptureControl DemoCapture { get; private set; }
 
         public void Initialize(TeamTrainingWorld owner, int index)
         {
@@ -71,6 +74,14 @@ namespace Reinforce.LearningIntegration
                 combatSpawns?.Length != 12 || combatEvaluationSpawns?.Length != 12)
                 throw new InvalidOperationException($"Arena {index}: missing geometry, navigation, model or spawn pairs.");
             if (!environment.TryPrepare(2f, 0.5f, out string failure)) throw new InvalidOperationException(failure);
+            if (owner.IsDemo)
+            {
+                if (!environment.TryGetSpawn(ArenaSpawnSlot.A, out var spawnA) ||
+                    !environment.TryGetSpawn(ArenaSpawnSlot.B, out var spawnB))
+                    throw new InvalidOperationException("The demo needs the arena's A and B spawn markers.");
+                demoSpawns = new[] { transform.InverseTransformPoint(spawnA.position), transform.InverseTransformPoint(spawnB.position) };
+                DemoCapture = new TeamCaptureControl();
+            }
             bounds = environment.TerrainCollider.bounds;
             if (bounds.size.x + 100f >= TeamTactics.ArenaSpacing || bounds.size.z + 100f >= TeamTactics.ArenaSpacing)
                 throw new InvalidOperationException("Arena spacing must exceed terrain bounds plus sight/shot margin.");
@@ -141,7 +152,7 @@ namespace Reinforce.LearningIntegration
             agents[slot].Arena = this; agents[slot].Slot = slot;
             upperObject.SetActive(true);
             root.SetActive(true);
-            executors[slot] = new TeamCommandExecutor(body, surface.agentTypeID, bounds);
+            executors[slot] = new TeamCommandExecutor(body, surface.agentTypeID, bounds, world.IsDemo);
         }
 
         private void ConfigurePolicy(BehaviorParameters behavior, int team, int candidate)
@@ -164,11 +175,14 @@ namespace Reinforce.LearningIntegration
 
         public void BeginIfNeeded()
         {
-            if (running || !initialized || (world.evaluation && CompletedRounds >= world.evaluationRounds)) return;
+            if (running || !initialized) return;
+            bool pairedEvaluation = world.evaluation && !world.IsDemo;
+            if (pairedEvaluation && CompletedRounds >= world.evaluationRounds) return;
             episode++; tick = 0; elapsed = 0;
+            DemoCapture?.Reset();
             nextCoverSample = 0; shotKeys.Clear();
             Array.Clear(survival, 0, 6); Array.Clear(shotCounts, 0, 6); Array.Clear(hitCounts, 0, 6);
-            candidateTeam = world.evaluation ? CompletedRounds % 2 : 0;
+            candidateTeam = pairedEvaluation ? CompletedRounds % 2 : 0;
             Array.Clear(sentRewards, 0, 2); Array.Clear(outside, 0, 6); Array.Clear(commands, 0, 10);
             Array.Clear(rallyInTransit, 0, 6);
             Array.Clear(rallyTransitSeconds, 0, 2); Array.Clear(rallyTransitDamage, 0, 2);
@@ -187,9 +201,10 @@ namespace Reinforce.LearningIntegration
             var spawns = world.lesson == TeamLesson.Combat
                 ? (world.evaluation ? combatEvaluationSpawns : combatSpawns)
                 : (world.evaluation ? evaluationSpawns : trainingSpawns);
+            if (world.IsDemo) spawns = demoSpawns;
             int pairCount = spawns.Length / 2;
             // Each evaluation pair is repeated with candidate sides swapped and exactly the same simulation seed.
-            int schedule = world.evaluation ? CompletedRounds / 2 : CompletedRounds + arenaIndex;
+            int schedule = pairedEvaluation ? CompletedRounds / 2 : CompletedRounds + arenaIndex;
             spawnPair = schedule % pairCount;
             int cycle = schedule / pairCount;
             bool flip = !world.evaluation && cycle % 2 == 1;
@@ -390,7 +405,8 @@ namespace Reinforce.LearningIntegration
         public void Move()
         {
             if (!running) return;
-            if (world.combatCoverEvaluation)
+            bool useCombatManeuvers = world.combatCoverEvaluation || world.IsDemo;
+            if (useCombatManeuvers)
                 for (int i = 0; i < combatCoverTargets.Length; i++)
                     combatCoverTargets[i] = HasLiveTarget(i) ? bodies[i].TargetAimPoint : null;
             for (int i = 0; i < 6; i++)
@@ -418,21 +434,36 @@ namespace Reinforce.LearningIntegration
                 var executor = executors[i];
                 DecisionAction worker = workers[i].Action;
                 DecisionAction action;
-                if (world.combatCoverEvaluation &&
-                    executor.TryCombatCover(command, worker, combatCoverTargets[i], zone, elapsed, out action))
+                if (useCombatManeuvers &&
+                    executor.TryCombatManeuver(command, worker, combatCoverTargets[i], zone, elapsed, world.combatCoverEvaluation,
+                        world.IsDemo && CanStartFlank(i), out action))
                     command = TeamCommand.Autonomous;
                 else
                     action = executor.Execute(command, worker, goal, arrival, elapsed, world.UsesCoverRally(team == candidateTeam));
                 rallyInTransit[i] = command == TeamCommand.Rally && !executor.Arrived;
                 if (rallyInTransit[i]) rallyTransitSeconds[team] += Time.fixedDeltaTime;
-                bridges[i].ApplyAction(action); bridges[i].StepMovement();
+                bridges[i].ApplyAction(action);
+                bridges[i].StepMovement(world.IsDemo ? executor.ResolveDemoTurn(action.Turn, elapsed) : null);
                 commands[team * 5 + (int)command]++;
             }
         }
 
+        private bool CanStartFlank(int slot)
+        {
+            int first = slot / TeamTactics.Members * TeamTactics.Members;
+            bool allyAlive = false;
+            for (int i = first; i < first + TeamTactics.Members; i++)
+            {
+                if (i == slot || !bodies[i].Actor.Alive) continue;
+                if (executors[i].IsFlanking) return false;
+                allyAlive = true;
+            }
+            return allyAlive;
+        }
+
         private void OnDrawGizmos()
         {
-            if (!running || !world || !world.combatCoverEvaluation) return;
+            if (!running || !world || (!world.combatCoverEvaluation && !world.IsDemo)) return;
             Color previous = Gizmos.color;
             Gizmos.color = Color.cyan;
             for (int i = 0; i < executors.Length; i++)
@@ -468,6 +499,7 @@ namespace Reinforce.LearningIntegration
                     Vector3.ProjectOnPlane(bodies[i].Position - flag.position, Vector3.up).magnitude <= CapturePointRound.Radius)
                     firstEntry[i] = (float)elapsed;
             }
+            DemoCapture?.Step(Gap(0) == 0f, Gap(1) == 0f, Time.fixedDeltaTime);
             if (world.lesson == TeamLesson.Zone && !world.evaluation)
             {
                 ledger.PenalizeZoneExposure(0, firstOutside * Time.fixedDeltaTime);
@@ -488,7 +520,8 @@ namespace Reinforce.LearningIntegration
                     if (bodies[i].Actor.Alive && HasLiveTarget(i)) ledger.ObserveContact(i / 3);
                 for (int team = 0; team < 2; team++) ledger.Approach(team, Gap(team));
             }
-            var outcome = TeamTactics.Outcome(health, maximumHealth, elapsed);
+            var outcome = DemoCapture?.ScoreOutcome ?? TeamOutcome.Running;
+            if (outcome == TeamOutcome.Running) outcome = TeamTactics.Outcome(health, maximumHealth, elapsed);
             bool newDeath = false;
             for (int i = 0; i < 6; i++) newDeath |= !disabled[i] && !bodies[i].Actor.Alive;
             // End/disable also collects observations, possibly between regular 0.5-second decisions.
