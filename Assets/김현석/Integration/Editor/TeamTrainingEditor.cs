@@ -208,6 +208,22 @@ namespace Reinforce.LearningIntegration.Editor
             var evaluation = EditorSceneManager.OpenScene(EvaluationScene);
             var evaluator = evaluation.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<TeamTrainingWorld>(true)).Single();
             if (!evaluator.evaluation || evaluator.arenas.Length != 1) throw new InvalidOperationException("Evaluation scene must contain one arena.");
+            var coverSettings = (evaluator.coverRallyEvaluation, evaluator.coverRallyBothTeams);
+            try
+            {
+                foreach (bool enabled in new[] { false, true })
+                    foreach (bool both in new[] { false, true })
+                    {
+                        evaluator.coverRallyEvaluation = enabled;
+                        evaluator.coverRallyBothTeams = both;
+                        if (evaluator.UsesCoverRally(true) != enabled || evaluator.UsesCoverRally(false) != (enabled && both))
+                            throw new InvalidOperationException("Cover rally mode routes to the wrong team.");
+                    }
+            }
+            finally
+            {
+                (evaluator.coverRallyEvaluation, evaluator.coverRallyBothTeams) = coverSettings;
+            }
             int rallyDetours = Enumerable.Range(0, 50).Sum(i => evaluator.arenas[0].ValidateRallyCover(i));
             if (rallyDetours == 0 || rallyDetours == 300)
                 throw new InvalidOperationException("Expected both cover detours and direct routes among the 300 evaluation spawn positions.");

@@ -382,7 +382,7 @@ namespace Reinforce.LearningIntegration
                 }
                 int team = i / 3;
                 DecisionAction action = executors[i].Execute(command, workers[i].Action, goal, arrival, elapsed,
-                    world.coverRallyEvaluation && team == candidateTeam);
+                    world.UsesCoverRally(team == candidateTeam));
                 rallyInTransit[i] = command == TeamCommand.Rally && !executors[i].Arrived;
                 if (rallyInTransit[i]) rallyTransitSeconds[team] += Time.fixedDeltaTime;
                 bridges[i].ApplyAction(action); bridges[i].StepMovement();

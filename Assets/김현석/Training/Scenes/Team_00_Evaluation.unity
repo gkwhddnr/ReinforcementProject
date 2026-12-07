@@ -159,6 +159,7 @@ MonoBehaviour:
   evaluation: 1
   zonePressureEvaluation: 0
   coverRallyEvaluation: 1
+  coverRallyBothTeams: 0
   evaluationRounds: 100
   candidateModel: {fileID: 5022602860645237092, guid: 6e4e78c253824a84195af953dca55347, type: 3}
   opponentModel: {fileID: 0}

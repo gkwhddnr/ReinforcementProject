@@ -42,8 +42,10 @@ namespace Reinforce.LearningIntegration
         public bool evaluation;
         [Tooltip("Zone evaluation only: start with the ring close to the outermost spawn.")]
         public bool zonePressureEvaluation;
-        [Tooltip("Offline evaluation only: let the candidate team use cover on its rally route.")]
+        [Tooltip("Offline evaluation only: allow cover detours on rally routes.")]
         public bool coverRallyEvaluation;
+        [Tooltip("With Cover Rally Evaluation enabled, allow both teams to use cover detours.")]
+        public bool coverRallyBothTeams;
         public int evaluationRounds = 100;
         public ModelAsset candidateModel, opponentModel;
         public TeamBaseline candidateBaseline = TeamBaseline.Rule, opponentBaseline = TeamBaseline.Rule;
@@ -53,6 +55,9 @@ namespace Reinforce.LearningIntegration
         private StreamWriter roundWriter;
         private int completed;
         public string Failure { get; private set; }
+
+        public bool UsesCoverRally(bool isCandidate) =>
+            evaluation && coverRallyEvaluation && (isCandidate || coverRallyBothTeams);
 
         private void Awake()
         {
@@ -202,6 +207,7 @@ namespace Reinforce.LearningIntegration
                 },
                 zonePressureEvaluation = zonePressureEvaluation,
                 coverRallyEvaluation = coverRallyEvaluation,
+                coverRallyBothTeams = coverRallyEvaluation && coverRallyBothTeams,
                 zoneConfiguration = JsonUtility.ToJson(arenas[0].zone)
             }, true));
             roundWriter = new StreamWriter(Path.Combine(records, "rounds.jsonl"), false);
@@ -253,7 +259,7 @@ namespace Reinforce.LearningIntegration
         private sealed class TeamManifest
         {
             public string schema, stage, runId, worker, candidate, opponent, map, navigation, rewardVersion, zoneConfiguration;
-            public bool evaluation, zonePressureEvaluation, coverRallyEvaluation;
+            public bool evaluation, zonePressureEvaluation, coverRallyEvaluation, coverRallyBothTeams;
             public int seed, arenaCount, participantsPerArena, membersPerTeam, workerDecisionPeriod, mapVersion, evaluationRounds;
             public float fixedDeltaTime, upperDecisionSeconds, turnDegreesPerSecond, matchSeconds;
         }

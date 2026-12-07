@@ -207,7 +207,9 @@ Combat은 baseline 없이 기본 연결 기준을 검사할 수 있다. 이후 �
 
 `Team_00_Evaluation`의 `Team Training World`에서 `Lesson=Zone`, `Evaluation=켬`, `Zone Pressure Evaluation=끔`, `Evaluation Rounds=100`을 설정한다. `Candidate Model`은 팀 Zone 002의 `team-v1-zone-002/SquadTactics.onnx`, `Opponent Model=None`, `Opponent Baseline=Rule`, `Worker Model`은 기존 1대1 PPO다.
 
-시드 42에서 `Cover Rally Evaluation`을 끈 뒤 한 번, 켠 뒤 한 번 평가한다. 시드 1001에서도 반복한다. 옵션을 켜면 후보팀이 직접 교전하기 전 집결에서 엄폐를 경유할 수 있고, Rule 상대는 기존 경로를 사용한다. 경로는 깃발 쪽 시야를 기준으로 평가하며 직행보다 20% 이내로 길어지는 경유 경로만 허용한다. 적을 발견하면 기존 교전 전환을 사용한다.
+시드 42에서 `Cover Rally Evaluation`을 끈 뒤 한 번, 켠 뒤 한 번 평가한다. 시드 1001에서도 반복한다. 두 평가에서 `Cover Rally Both Teams`는 끈다. 그러면 후보팀만 엄폐를 경유할 수 있고, Rule 상대는 기존 경로를 사용한다. 경로는 깃발 쪽 시야를 기준으로 평가하며 직행보다 20% 이내로 길어지는 경유 경로만 허용한다. 적을 발견하면 기존 교전 전환을 사용한다.
+
+양 팀의 이동을 비교할 때는 `Candidate Model`과 `Opponent Model`에 모두 팀 Zone 002의 `SquadTactics.onnx`를 넣는다. 각 시드에서 두 옵션을 모두 끈 직행 대결과 모두 켠 엄폐 경유 대결을 각 100경기 진행한다. 이때 집결 중 받은 피해와 첫 중앙 도달 시간은 양 팀을 함께 집계하고, 경기 길이와 함께 비교한다. 어느 팀이 먼저 중앙에 들어오는지와 엄폐를 택했을 때 이동이 과도하게 돌아가는지는 평가 화면에서 확인한다.
 
 두 경로를 같은 시드끼리 비교한다. `rallyDetours`는 경유 경로 선택 횟수, `rallyTransitDamage`는 집결 중 상대에게 받은 피해, `rallyTransitSeconds`는 집결 이동 시간이다. 모두 팀별 값이며 `candidateTeam` 인덱스를 사용한다. 중앙 도달률과 최초 도달 시간은 `startedInside`와 `firstEntrySeconds`, 안정성은 승패와 경로 실패율로 확인한다. 경유 옵션이 다른 평가는 일반 모델 진급 검사에서 구분된다.
 

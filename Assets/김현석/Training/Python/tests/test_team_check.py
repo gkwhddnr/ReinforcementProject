@@ -104,6 +104,26 @@ class TeamCheckTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "same worker"):
                 check(candidate, baseline)
 
+    def test_promotion_distinguishes_candidate_only_and_both_team_cover(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            candidate, baseline = Path(tmp) / "candidate", Path(tmp) / "baseline"
+            self.write(candidate)
+            self.write(baseline, "Rule", 50)
+            for directory in (candidate, baseline):
+                path = directory / "manifest.json"
+                manifest = json.loads(path.read_text())
+                manifest["coverRallyEvaluation"] = True
+                if directory == candidate:
+                    manifest["coverRallyBothTeams"] = False
+                path.write_text(json.dumps(manifest))
+            self.assertTrue(check(candidate, baseline)["passed"])
+            path = candidate / "manifest.json"
+            manifest = json.loads(path.read_text())
+            manifest["coverRallyBothTeams"] = True
+            path.write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, "same worker"):
+                check(candidate, baseline)
+
     def write_nan_row(self, path):
         rows = (path / "rounds.jsonl").read_text().splitlines()
         row = json.loads(rows[0]); row["zoneDamage"] = [float("nan"), 0]
